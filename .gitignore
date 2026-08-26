@@ -2,14 +2,14 @@
 
 # web
 node_modules/
+.pnpm-store/
 *.local
 
-out/
-.next/
-next-env.d.ts
+*.log
+web/public/catalog-2.local.json
 
-.vscode/
-!.vscode/extensions.json
+.vscode/*
+!.vscode/tasks.json
 
 # dotnet
 artifacts/

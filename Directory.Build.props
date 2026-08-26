@@ -1,18 +1,13 @@
 <Project>
-
   <PropertyGroup>
     <Product>RhinoPackages</Product>
-    <Version>0.1.0</Version>
-  </PropertyGroup>
-
-  <PropertyGroup>
-    <LangVersion>latest</LangVersion>
+    <Version>0.2.0</Version>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AnalysisLevel>latest</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
 
-    <RootDir>$(MSBuildThisFileDirectory)</RootDir>
-    <ArtifactsPath>$(RootDir)artifacts</ArtifactsPath>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
   </PropertyGroup>
-
 </Project>

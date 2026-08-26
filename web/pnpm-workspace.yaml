@@ -1,0 +1,5 @@
+enableGlobalVirtualStore: false
+
+onlyBuiltDependencies:
+    - "@tailwindcss/oxide"
+    - esbuild
