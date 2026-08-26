@@ -22,9 +22,9 @@ public class ArchiveRefreshTests
             Assert.That(handler.ArchiveRequests, Is.EqualTo(2));
             Assert.That(inspected.Description, Is.EqualTo("Description"));
             Assert.That(inspected.Compatibility.Select(item => item.Platform),
-                Is.EqualTo(new[] { "macos", "windows" }));
-            Assert.That(windows.Hosts, Is.EqualTo(new[] { "unknown" }));
-            Assert.That(macos.Hosts, Is.EqualTo(new[] { "grasshopper" }));
+                Is.EqualTo(["macos", "windows"]));
+            Assert.That(windows.Hosts, Is.EqualTo(["unknown"]));
+            Assert.That(macos.Hosts, Is.EqualTo(["grasshopper"]));
         });
     }
 
@@ -40,9 +40,9 @@ public class ArchiveRefreshTests
         Assert.Multiple(() =>
         {
             Assert.That(inspected.Compatibility.Single(item => item.Platform == "windows").Hosts,
-                Is.EqualTo(new[] { "unknown" }));
+                Is.EqualTo(["unknown"]));
             Assert.That(inspected.Compatibility.Single(item => item.Platform == "macos").Hosts,
-                Is.EqualTo(new[] { "grasshopper" }));
+                Is.EqualTo(["grasshopper"]));
         });
     }
 

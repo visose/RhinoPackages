@@ -16,7 +16,7 @@ public class CompatibilityAndArchiveTests
             Assert.That(result.Platform, Is.EqualTo("unknown"));
             Assert.That(result.PlatformRaw, Is.EqualTo("linux-arm64"));
             Assert.That(result.RhinoVersion, Is.EqualTo(new RhinoVersion("rh9_2-preview", 9)));
-            Assert.That(result.Hosts, Is.EqualTo(new[] { "unknown" }));
+            Assert.That(result.Hosts, Is.EqualTo(["unknown"]));
         });
     }
 
@@ -43,7 +43,7 @@ public class CompatibilityAndArchiveTests
 
         var hosts = new ArchiveInspector().Inspect(stream);
 
-        Assert.That(hosts, Is.EqualTo(new[] { expected }));
+        Assert.That(hosts, Is.EqualTo([expected]));
     }
 
     [Test]

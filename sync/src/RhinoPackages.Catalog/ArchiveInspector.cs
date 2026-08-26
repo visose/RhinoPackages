@@ -29,6 +29,6 @@ internal class ArchiveInspector(int maximumEntries = 10_000)
 
         return hosts.Count == 0
             ? ["unknown"]
-            : hosts.Order(StringComparer.Ordinal).ToArray();
+            : [.. hosts.Order(StringComparer.Ordinal)];
     }
 }

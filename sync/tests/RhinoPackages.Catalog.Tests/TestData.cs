@@ -61,9 +61,8 @@ internal class FakeRegistry(IReadOnlyList<YakIndexEntry> entries) : IYakRegistry
     public int InspectCount { get; private set; }
 
     public Task<IReadOnlyList<YakIndexEntry>> FetchIndex(CancellationToken cancel) =>
-        Task.FromResult<IReadOnlyList<YakIndexEntry>>(entries
-            .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-            .ToArray());
+        Task.FromResult<IReadOnlyList<YakIndexEntry>>(
+            [.. entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)]);
 
     public Task<InspectedPackage> Inspect(YakIndexEntry entry, CancellationToken cancel)
     {

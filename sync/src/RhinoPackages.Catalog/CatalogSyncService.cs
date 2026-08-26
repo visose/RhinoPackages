@@ -17,7 +17,7 @@ public class CatalogSyncService(
         var previous = priorCatalog?.Packages.ToDictionary(
             package => package.Id,
             StringComparer.OrdinalIgnoreCase) ??
-            new Dictionary<string, Package>(StringComparer.OrdinalIgnoreCase);
+            new(StringComparer.OrdinalIgnoreCase);
         var results = new Package?[entries.Count];
 
         await Parallel.ForEachAsync(
@@ -35,9 +35,7 @@ public class CatalogSyncService(
             });
 
         var packages = results.OfType<Package>().ToArray();
-        var catalog = new Catalog(2, fetchedAt, packages);
-
-        await store.Publish(catalog, cancel);
+        await store.Publish(new(2, fetchedAt, packages), cancel);
         logger.LogInformation(
             "Published {PublishedCount} packages from {RegistryCount} Yak entries.",
             packages.Length,
@@ -70,7 +68,7 @@ public class CatalogSyncService(
                 return null;
             }
 
-            return new Package(
+            return new(
                 entry.Name,
                 entry.Version,
                 inspected.ReleasedAt,

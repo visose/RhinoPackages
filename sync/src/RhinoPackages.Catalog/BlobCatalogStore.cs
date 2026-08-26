@@ -39,7 +39,7 @@ public class BlobCatalogStore(BlobServiceClient serviceClient) : ICatalogStore
             BinaryData.FromBytes(compressed),
             new BlobUploadOptions
             {
-                HttpHeaders = new BlobHttpHeaders
+                HttpHeaders = new()
                 {
                     ContentType = "application/json; charset=utf-8",
                     ContentEncoding = "br",

@@ -74,20 +74,18 @@ public class YakRegistryClient(
             return new(
                 details.CreatedAt.ToUniversalTime(),
                 details.Description?.Trim() ?? string.Empty,
-                (details.Keywords ?? [])
+                [.. (details.Keywords ?? [])
                     .Where(keyword => !string.IsNullOrWhiteSpace(keyword))
                     .Select(keyword => keyword.Trim())
                     .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Order(StringComparer.OrdinalIgnoreCase)
-                    .ToArray(),
+                    .Order(StringComparer.OrdinalIgnoreCase)],
                 details.Prerelease,
                 NormalizeWebUrl(details.HomepageUrl),
                 NormalizeWebUrl(details.IconUrl),
-                owners
+                [.. owners
                     .Select(owner => new Owner(owner.Id, owner.Name.Trim()))
                     .OrderBy(owner => owner.Name, StringComparer.OrdinalIgnoreCase)
-                    .ThenBy(owner => owner.Id)
-                    .ToArray(),
+                    .ThenBy(owner => owner.Id)],
                 compatibility);
         }
         catch (Exception exception) when (IsExpectedFailure(exception, cancel))
@@ -123,7 +121,7 @@ public class YakRegistryClient(
             }
         }
 
-        return entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        return [.. entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     internal static async Task CopyBounded(
