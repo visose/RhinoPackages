@@ -1,12 +1,12 @@
 # Deployment
 
-The single GitHub Actions workflow validates pull requests. A push to `main` runs the same checks,
+The single GitHub Actions workflow validates pull requests. A push to `master` runs the same checks,
 then deploys the Azure Function followed by the static site.
 
 ## GitHub configuration
 
 - Variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_SUBSCRIPTION_ID` identify the
-  `github-rhinopackages-deploy` application used for OIDC deployment from `main`.
+  `github-rhinopackages-deploy` application used for OIDC deployment from `master`.
 - `STATIC_SITE_TOKEN` is the Static Web Apps deployment token.
 
 ## Azure configuration
