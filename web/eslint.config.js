@@ -1,11 +1,14 @@
+import astro from "eslint-plugin-astro";
 import js from "@eslint/js";
 import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
+  { ignores: [".astro/**"] },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
+  ...astro.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],
     extends: [reactHooks.configs.flat.recommended],
@@ -21,7 +24,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["**/*.{js,mjs,cjs}"],
+    files: ["**/*.{js,mjs,cjs,astro}"],
     extends: [tseslint.configs.disableTypeChecked],
     languageOptions: {
       globals: globals.node,

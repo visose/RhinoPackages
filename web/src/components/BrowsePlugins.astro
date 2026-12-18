@@ -1,0 +1,29 @@
+---
+import { CompatibilityIcon, Icon } from "./Icons";
+import { collections } from "../discovery";
+import { browseLinks } from "../links";
+---
+
+<nav class="content-panel" aria-labelledby="browse-plugins">
+  <h2 class="section-heading mb-3" id="browse-plugins">
+    <Icon name="packages" /> Browse plugins
+  </h2>
+  {collections
+    .filter((c) => Astro.url.pathname !== c.url)
+    .map(({ url, heading, icon }) => (
+      <a href={url} class="browse-link">
+        <CompatibilityIcon value={icon} />
+        {heading}
+        <Icon name="right" />
+      </a>
+    ))}
+  <div class="border-line mt-3 border-t pt-3">
+    {browseLinks
+      .filter(({ href }) => href !== Astro.url.pathname)
+      .map(({ href, icon, label }) => (
+        <a class="browse-link" href={href}>
+          <Icon name={icon} /> {label} <Icon name="right" />
+        </a>
+      ))}
+  </div>
+</nav>

@@ -1,0 +1,19 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { Icon } from "../components/Icons";
+---
+
+<Layout
+  title="Page not found | Rhino Packages"
+  description="This page or package is not available."
+  noindex
+>
+  <section class="panel mx-auto mt-16 max-w-xl px-6 py-14 text-center sm:px-10">
+    <img src="/mark.svg" alt="" class="mx-auto mb-5" width="64" height="54" />
+    <p class="text-muted text-sm font-semibold tracking-[0.18em]">404</p>
+    <h1 class="title mt-3">Page not found</h1>
+    <a href="/" class="control mt-6">
+      <Icon name="packages" /> Browse packages
+    </a>
+  </section>
+</Layout>

@@ -8,13 +8,7 @@ insert_final_newline = true
 trim_trailing_whitespace = true
 max_line_length = 100
 
-[*.{csproj,props,json,yml}]
-indent_size = 2
-
-[*.{html,css}]
-indent_size = 2
-
-[*.{js,ts,tsx}]
+[*.{csproj,props,json,yml,yaml,html,css,astro,js,mjs,ts,tsx}]
 indent_size = 2
 
 [*.cs]
@@ -23,6 +17,3 @@ csharp_style_var_when_type_is_apparent = true:suggestion
 csharp_style_namespace_declarations = file_scoped
 csharp_prefer_braces = when_multiline:warning
 dotnet_style_prefer_collection_expression = true:warning
-dotnet_diagnostic.CA1725.severity = suggestion
-dotnet_diagnostic.CA1805.severity = suggestion
-dotnet_diagnostic.CA1823.severity = warning

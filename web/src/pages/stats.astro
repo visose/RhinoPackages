@@ -1,0 +1,181 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { CompatibilityIcon, Icon } from "../components/Icons";
+import { platformNames } from "../catalog/compatibility";
+import { packageCount } from "../catalog/format";
+import { catalogStatistics } from "../catalog/statistics";
+import { index, publishers } from "../data";
+
+const { types, versions, platforms, recent, weekly, downloads } = catalogStatistics(index);
+const total = index.packages.length;
+const percent = (count: number) => (total ? (100 * count) / total : 0);
+const colors = ["text-ink", "text-muted", "text-[light-dark(#a1a1aa,#71717a)]", "text-line"];
+const totals = [
+  ["Publishers", publishers.accounts.size],
+  ["Total downloads", downloads],
+  ["Downloads (7 days)", weekly],
+  ["New packages (30 days)", recent],
+] as const;
+const platformRows = [
+  [platformNames.any, platforms.both, ["windows", "macos"]],
+  [platformNames.windows + " only", platforms.windows, ["windows"]],
+  [platformNames.macos + " only", platforms.macos, ["macos"]],
+] as const;
+---
+
+<Layout
+  title="Catalog statistics | Rhino Packages"
+  description="Package counts, lifetime downloads, publishing accounts and compatibility across Rhino releases and platforms."
+>
+  <header class="page-heading">
+    <h1 class="title">Catalog statistics</h1>
+    <p class="text-muted flex flex-wrap items-center gap-1.5 text-xs">
+      <Icon name="clock" />
+      Last sync
+      <time datetime={index.fetchedAt}>
+        {new Date(index.fetchedAt).toLocaleString("en-US", {
+          dateStyle: "medium",
+          timeStyle: "short",
+          timeZone: "UTC",
+        })}
+        {" UTC"}
+      </time>
+    </p>
+  </header>
+  <dl class="panel mb-5 grid grid-cols-2 gap-y-5 py-5 sm:py-6 md:grid-cols-4">
+    {totals.map(([label, value]) => (
+      <div class="border-line flex flex-col justify-between gap-1 px-5 even:border-l md:not-first:border-l lg:px-7">
+        <dt class="text-muted text-xs text-balance">{label}</dt>
+        <dd class="text-lg font-semibold tracking-tight tabular-nums sm:text-xl lg:text-2xl">
+          {value?.toLocaleString("en-US") ?? "Unavailable"}
+        </dd>
+      </div>
+    ))}
+  </dl>
+  <div class="grid grid-cols-1 gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <section class="content-panel flex flex-col md:row-span-2">
+      <h2 class="section-heading">
+        <Icon name="packages" className="size-4.5" />
+        Package type
+      </h2>
+      <div class="grid flex-1 place-items-center py-7">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 110 110"
+          class="size-40 -rotate-90 [grid-area:1/1] sm:size-48"
+        >
+          {types.map(({ count }, i) => {
+            const start = types.slice(0, i).reduce((sum, item) => sum + percent(item.count), 0);
+            const length = percent(count);
+            return (
+              <circle
+                cx="55"
+                cy="55"
+                r="49"
+                fill="none"
+                stroke="currentColor"
+                class={colors[i]}
+                stroke-width="9"
+                pathLength="100"
+                stroke-dasharray={length + " 100"}
+                stroke-dashoffset={-start}
+              />
+            );
+          })}
+        </svg>
+        <p class="text-muted text-center text-ui [grid-area:1/1]">
+          <strong class="title text-ink block">{total.toLocaleString("en-US")}</strong>
+          packages
+        </p>
+      </div>
+      <ul class="divide-line divide-y text-ui">
+        {types.map(({ label, count }, i) => (
+          <li class="text-body flex items-center gap-3 py-3 last:pb-0">
+            <span class:list={["size-2 shrink-0 rounded-full bg-current", colors[i]]}></span>
+            {label}
+            <span class="text-muted ml-auto text-xs tabular-nums">
+              {percent(count).toFixed(1)}%
+            </span>
+            <span class="text-ink w-10 text-right font-medium tabular-nums">
+              {count.toLocaleString("en-US")}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section class="content-panel">
+      <h2 class="section-heading mb-4">
+        <Icon name="layers" /> Rhino version
+      </h2>
+      <div class="stat-row text-muted text-xs">
+        <span class="-col-start-3 flex items-center justify-end gap-1.5">
+          <span class="bg-ink size-2 shrink-0 rounded-full"></span>
+          Targeted
+        </span>
+        <span class="flex items-center justify-end gap-1.5">
+          <span class="bg-ink/30 size-2 shrink-0 rounded-full"></span>
+          Eligible
+        </span>
+      </div>
+      {versions.map(({ label, count, href, value, targeted }) => (
+        <div class="stat-row">
+          <a href={href} class="flex items-center gap-2 font-medium hover:underline">
+            <CompatibilityIcon value={value} />
+            {label}
+          </a>
+          <svg aria-hidden="true">
+            <rect width={percent(count) + "%"} height="100%" rx="4" opacity="0.27" />
+            <rect width={percent(targeted) + "%"} height="100%" rx="4" />
+          </svg>
+          <a
+            href={href + "&targeted=1"}
+            aria-label={packageCount(targeted) + " targeting " + label}
+            class="link py-2 text-right"
+          >
+            {targeted.toLocaleString("en-US")}
+          </a>
+          <a
+            href={href}
+            aria-label={packageCount(count) + " eligible for " + label}
+            class="link py-2 text-right"
+          >
+            {count.toLocaleString("en-US")}
+          </a>
+        </div>
+      ))}
+      <p class="note border-line mt-4 border-t pt-4">
+        Eligible counts include both targeted and inferred matches.{" "}
+        <a class="icon-link" href="/guides/compatibility/">
+          How matching works <Icon name="right" className="size-3.5" />
+        </a>
+      </p>
+    </section>
+    <section class="content-panel">
+      <h2 class="section-heading mb-4">
+        <Icon name="device" /> Platform
+      </h2>
+      {platformRows.map(([label, count, icons]) => (
+        <div class="stat-row platform-row">
+          <span class="flex items-center gap-2 font-medium">
+            <span class="flex w-12 shrink-0 justify-center">
+              {icons.map((value) => (
+                <CompatibilityIcon value={value} />
+              ))}
+            </span>
+            {label}
+          </span>
+          <svg aria-hidden="true">
+            <rect width={percent(count) + "%"} height="100%" rx="4" />
+          </svg>
+          <span class="text-muted text-right text-xs max-[380px]:col-start-2 max-[380px]:row-start-2">
+            {percent(count).toFixed(1)}%
+          </span>
+          <span class="py-2 text-right font-medium">{count.toLocaleString("en-US")}</span>
+        </div>
+      ))}
+      {platforms.unknown > 0 && (
+        <p class="note mt-3">Platform unknown: {platforms.unknown.toLocaleString("en-US")}</p>
+      )}
+    </section>
+  </div>
+</Layout>

@@ -1,73 +1,54 @@
-name: Build and deploy
+name: Build and publish job image
 
 on:
   pull_request:
   push:
-    branches:
-      - master
+    branches: [master]
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  build-and-deploy:
+  check:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: docker build .
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: web/.nvmrc
-
-      - name: Build and test web application
-        working-directory: web
+  publish:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    concurrency: publish
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      IMAGE: ghcr.io/visose/rhinopackages
+      GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - run: docker build -t "$IMAGE:$GITHUB_SHA" .
+      - name: Publish verified image
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          corepack enable
-          pnpm install --frozen-lockfile
-          pnpm lint
-          pnpm typecheck
-          pnpm test
-          pnpm build
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
-
-      - name: Build and test catalog synchronization
-        run: |
-          dotnet build RhinoPackages.slnx -c Release
-          dotnet test RhinoPackages.slnx -c Release --no-build
-
-      - name: Publish Function application
-        if: github.event_name == 'push'
-        run: dotnet publish sync/src/RhinoPackages.Functions/RhinoPackages.Functions.csproj -c Release --no-build
-
-      - name: Sign in to Azure
-        if: github.event_name == 'push'
-        uses: azure/login@v2
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_SHA")
+          [[ "$digest" == "$IMAGE@sha256:"* ]]
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          echo "Image: $digest" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$GROUP" ]]; then
+            echo "Image only: AZURE_RESOURCE_GROUP is unset. No Azure deployment." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        if: env.GROUP != ''
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-
-      - name: Deploy Function application
-        if: github.event_name == 'push'
-        uses: Azure/functions-action@v1
-        with:
-          app-name: rhinopackages-sync
-          package: artifacts/publish/RhinoPackages.Functions/release
-          sku: flexconsumption
-
-      - name: Deploy web application
-        if: github.event_name == 'push'
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.STATIC_SITE_TOKEN }}
-          action: upload
-          app_location: artifacts/web
-          output_location: ""
-          skip_app_build: true
+      - name: Set image for the next scheduled run
+        if: env.GROUP != ''
+        run: az containerapp job update -g "$GROUP" -n rhinopackages --image "$DIGEST" -o none

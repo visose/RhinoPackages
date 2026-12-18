@@ -1,39 +1,49 @@
+import { rhinoOptions, supportsOption } from "./compatibility";
+import { isNewPackage } from "./format";
 import type { Catalog } from "./types";
 
-export function catalogStatistics(catalog: Catalog) {
-  const numberFormat = new Intl.NumberFormat();
-  const dateFormat = new Intl.DateTimeFormat(undefined, {
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
-  let rhinoOnly = 0;
-  let grasshopperOnly = 0;
-  let both = 0;
-  let undetected = 0;
+export function catalogStatistics({ packages, fetchedAt }: Catalog) {
+  const now = Date.parse(fetchedAt);
+  let recent = 0;
+  let downloads = 0;
+  let weekly: number | undefined = 0;
+  const types = { "Rhino only": 0, "Grasshopper only": 0, Both: 0, "Other or undetected": 0 };
+  const platforms = { both: 0, windows: 0, macos: 0, unknown: 0 };
+  for (const pkg of packages) {
+    if (isNewPackage(pkg.addedAt, now)) recent++;
+    downloads += pkg.downloads;
+    if (pkg.weekly === undefined) weekly = undefined;
+    else if (weekly !== undefined) weekly += pkg.weekly;
 
-  for (const pkg of catalog.packages) {
-    const hasRhino = pkg.compatibility.some((item) => item.hosts.includes("rhino"));
-    const hasGrasshopper = pkg.compatibility.some((item) => item.hosts.includes("grasshopper"));
+    const rhino = supportsOption(pkg.compatibility, "rhino");
+    const grasshopper = supportsOption(pkg.compatibility, "grasshopper");
+    if (rhino && grasshopper) types.Both++;
+    else if (rhino) types["Rhino only"]++;
+    else if (grasshopper) types["Grasshopper only"]++;
+    else types["Other or undetected"]++;
 
-    if (hasRhino && hasGrasshopper) both++;
-    else if (hasRhino) rhinoOnly++;
-    else if (hasGrasshopper) grasshopperOnly++;
-    else undetected++;
+    const windows = supportsOption(pkg.compatibility, "windows");
+    const macos = supportsOption(pkg.compatibility, "macos");
+    if (windows && macos) platforms.both++;
+    else if (windows) platforms.windows++;
+    else if (macos) platforms.macos++;
+    else platforms.unknown++;
   }
-
-  return [
-    {
-      label: "Yak registry fetched",
-      value: dateFormat.format(new Date(catalog.fetchedAt)),
-    },
-    { label: "Packages listed", value: numberFormat.format(catalog.packages.length) },
-    { label: "Rhino-only packages", value: numberFormat.format(rhinoOnly) },
-    { label: "Grasshopper-only packages", value: numberFormat.format(grasshopperOnly) },
-    { label: "Rhino and Grasshopper packages", value: numberFormat.format(both) },
-    { label: "Other or undetected packages", value: numberFormat.format(undetected) },
-  ];
-}
-
-export function isCatalogStale(catalog: Catalog): boolean {
-  return Date.now() - Date.parse(catalog.fetchedAt) > 12 * 60 * 60 * 1000;
+  const versions = rhinoOptions.map(({ value, label }) => ({
+    label,
+    value,
+    count: packages.filter((pkg) => supportsOption(pkg.compatibility, value)).length,
+    targeted: packages.filter((pkg) =>
+      pkg.compatibility.some((item) => item.major === value && !item.inferred),
+    ).length,
+    href: "/?rhino=" + value,
+  }));
+  return {
+    recent,
+    downloads,
+    weekly,
+    types: Object.entries(types).map(([label, count]) => ({ label, count })),
+    versions,
+    platforms,
+  };
 }

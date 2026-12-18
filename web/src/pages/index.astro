@@ -1,0 +1,54 @@
+---
+import Layout from "../layouts/Layout.astro";
+import Gallery from "../components/Gallery";
+import { index } from "../data";
+import { selectPackages } from "../catalog/filter";
+import { defaultControls } from "../catalog/query";
+const first = selectPackages(index.packages, defaultControls, index.weekly);
+const website = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Rhino Packages",
+  url: Astro.site,
+};
+---
+
+<Layout
+  title="Rhino Packages | Rhino and Grasshopper plugins"
+  description="Browse Rhino and Grasshopper plugins from McNeel’s Yak registry. Compare downloads for Rhino 7, 8 and 9 on Windows and macOS, including older releases."
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(website)} />
+    <link
+      rel="preload"
+      href="/search.json"
+      as="fetch"
+      media="(scripting:enabled)"
+      crossorigin="anonymous"
+    />
+    <script is:inline>
+      try {
+        if (location.search || localStorage.getItem("rhino-filters")) {
+          const root = document.documentElement;
+          root.dataset.restoring = "pending";
+          // Restore the static list only if the gallery script never starts.
+          setTimeout(() => {
+            if (root.dataset.restoring === "pending") delete root.dataset.restoring;
+          }, 5000);
+        }
+      } catch {
+        /* Storage is optional. */
+      }
+    </script>
+  </Fragment>
+  <noscript>
+    <p class="pt-6 text-body">
+      Search needs JavaScript.{" "}
+      <a class="link underline" href="/packages/">
+        Browse packages A–Z
+      </a>
+      .
+    </p>
+  </noscript>
+  <Gallery client:load first={first} weekly={index.weekly} fetchedAt={index.fetchedAt} />
+</Layout>

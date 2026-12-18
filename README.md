@@ -12,48 +12,46 @@
   <a href="https://visose.com/paypal"><img alt="Donate through PayPal" src="https://img.shields.io/badge/donate-PayPal-0070ba?style=flat-square&logo=paypal"></a>
 </p>
 
-Rhino Packages is a read-only, searchable catalog of packages published to the official Rhino Yak
-registry. It presents package metadata and compatibility information that can be difficult to
-inspect through Rhino's `_PackageManager` command.
+An independent directory of Rhino and Grasshopper plugins from McNeel’s Yak registry.
+Search by name, publisher or keyword, filter by compatibility and open a package in Rhino.
+Each package page lists the best available downloads for Rhino 7, 8 and 9, including older releases.
 
-## Features
+## Sharing a package
 
-- Search package names, authors, descriptions, and keywords.
-- Filter by publisher, platform, Rhino version, and Rhino or Grasshopper package type.
-- Sort by downloads or most recent update.
-- View catalog and package-type statistics.
-- Share filtered URLs and install packages through `rhino://` links.
+Use **Share** on a package page to send someone the available builds and installation instructions.
+For a README, open **Embed download badge** and copy the Markdown. For example:
 
-## Architecture
-
-The website is a static React, Vite, TypeScript, and Tailwind application. A .NET 10 Azure Function
-refreshes it from Yak every six hours by writing the public
-[`catalog-2.json`](https://rhinopackages.blob.core.windows.net/packages/catalog-2.json) Blob. The
-local synchronization executable runs the same catalog code without writing to Azure.
+```md
+[![Robots downloads on Rhino Packages](https://www.rhinopackages.com/badges/Robots.svg)](https://www.rhinopackages.com/packages/Robots/)
+```
 
 ## Development
 
-Use the Node.js, pnpm, and .NET versions specified by `web/.nvmrc`, `web/package.json`, and
-`global.json`.
-
-For a complete local run, use the VS Code task `dev: refresh catalog and run web`. It refreshes the
-ignored local catalog and starts Vite against it. The first run can take much longer because every
-package must be inspected; later runs reuse the local catalog.
-
-To run only the web application:
+Use the versions in [global.json](global.json), [web/.nvmrc](web/.nvmrc) and
+[web/package.json](web/package.json). From the repository root:
 
 ```powershell
+dotnet run --project sync/src -- artifacts/catalog.json
 Set-Location web
 pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Set `VITE_CATALOG_URL` in `web/.env.local` to use another catalog endpoint.
+The generator reuses your local catalog or starts from the published copy.
+Run the first command again to refresh it. `pnpm dev` serves the local copy.
+No Docker, Azure credentials or GitHub sign-in required.
 
-## Deployment
+`pnpm build` generates and checks the static site in `artifacts/web/`. Use `pnpm preview`
+to serve that build locally.
 
-Production configuration and the initial replacement of the old site are documented in
-[DEPLOYMENT.md](DEPLOYMENT.md).
+## How it works
+
+Every two hours a .NET 10 job updates the catalog, inspecting ZIP directory entries to identify
+plugin types. Astro generates the pages, badges and search index. Only the interactive gallery
+loads React. The site serves static files, including `/catalog.json`, which also preserves
+archive inspection results for the next run. Weekly downloads are summed across Yak releases.
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for hosting, configuration and recovery.
 
 ## License
 

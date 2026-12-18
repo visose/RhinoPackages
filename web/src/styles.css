@@ -1,28 +1,622 @@
 @import "tailwindcss";
 
 @theme {
-  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px rgb(15 23 42 / 0.04);
+  --font-sans: var(--font-inter);
+  --text-ui: 13px;
+  --color-canvas: light-dark(#f8f9fb, #141518);
+  --color-ink: light-dark(#141923, #f4f5f7);
+  --color-body: light-dark(#384150, #d5dae2);
+  --color-muted: light-dark(#616b7b, #a9b2c0);
+  --color-line: light-dark(#dfe4eb, #343943);
+  --color-surface: light-dark(#fff, #1c1f24);
+  --color-control: light-dark(#eef1f5, #2a2f37);
+  --color-hover: light-dark(#e5e9ef, #383f49);
+  --color-warning: light-dark(#8b5012, #ffc87f);
+  --color-tint: light-dark(#fff4df, #433221);
+  --color-highlight: light-dark(#242b36, #e6eaf0);
 }
 
-html {
-  scrollbar-gutter: stable;
+@layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  html {
+    color-scheme: light dark;
+    scrollbar-gutter: stable;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    accent-color: var(--color-highlight);
+    caret-color: var(--color-highlight);
+    -webkit-font-smoothing: antialiased;
+  }
+  html:has(#tools) {
+    @apply scroll-pt-32 sm:scroll-pt-20;
+  }
+  body:has(dialog[open]) {
+    overflow: hidden;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-ink);
+    color: var(--color-surface);
+  }
+  input::-webkit-search-cancel-button {
+    filter: grayscale(1);
+    cursor: pointer;
+  }
+  button:enabled,
+  select,
+  summary {
+    cursor: pointer;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  dialog {
+    color: inherit;
+    margin: auto;
+  }
+  dialog::backdrop {
+    background: light-dark(rgb(22 22 25 / 28%), rgb(0 0 0 / 55%));
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open],
+    dialog[open]::backdrop {
+      transition:
+        opacity 150ms ease-out,
+        translate 150ms cubic-bezier(0.18, 0.85, 0.25, 1);
+      @starting-style {
+        opacity: 0;
+      }
+    }
+    dialog[open] {
+      @starting-style {
+        translate: 0 8px;
+      }
+    }
+    button,
+    a,
+    summary {
+      transition:
+        color 150ms,
+        background-color 150ms,
+        box-shadow 150ms,
+        scale 150ms;
+    }
+    .primary:active,
+    .control:active,
+    .filter-choice:active {
+      scale: 0.975;
+    }
+    .download::before,
+    main a[target="_blank"] svg {
+      transition: translate 150ms;
+    }
+    a.download:hover::before {
+      translate: 0 1.5px;
+    }
+    main a[target="_blank"]:hover svg {
+      translate: 1px -1px;
+    }
+  }
 }
 
-body {
-  min-width: 20rem;
-  background: #fafafa;
-  color: #111827;
-  font-family:
-    Inter,
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    sans-serif;
+@layer components {
+  .wrap {
+    @apply mx-auto w-[min(100%-2rem,72rem)] sm:w-[min(100%-5rem,72rem)];
+  }
+  .panel,
+  .package-card,
+  .package-link,
+  .content-panel,
+  .menu {
+    @apply bg-surface ring-line rounded-xl ring-1;
+  }
+  .content-panel {
+    @apply p-5 sm:p-7;
+  }
+  .menu {
+    @apply text-ink text-ui p-2 shadow-lg;
+  }
+  header nav a[aria-current]::after {
+    content: "";
+    @apply bg-highlight absolute inset-x-1 bottom-0 h-0.5 rounded-full;
+  }
+
+  .picker,
+  .control,
+  .primary,
+  .filter-choice,
+  .clear-filters {
+    @apply text-ui inline-flex items-center justify-center gap-2 font-medium disabled:cursor-default;
+  }
+  .picker,
+  .control,
+  .primary {
+    @apply min-h-10 disabled:opacity-40;
+  }
+  .picker {
+    @apply bg-surface text-body ring-ink/20 hover:text-ink hover:bg-canvas hover:ring-ink/40 rounded-lg ring-1 ring-inset;
+  }
+  .control,
+  .filter-choice {
+    @apply ring-line hover:bg-control hover:ring-ink/25 rounded-full ring-1 ring-inset;
+  }
+  .control {
+    @apply text-ink px-4;
+  }
+  .primary {
+    @apply bg-highlight text-surface hover:bg-ink rounded-full px-4;
+  }
+  .filter-choice,
+  .clear-filters {
+    @apply text-body min-h-11 lg:min-h-10;
+  }
+  .clear-filters {
+    @apply enabled:hover:text-ink enabled:hover:bg-control shrink-0 rounded-full px-2.5 disabled:opacity-35 max-[360px]:px-1 lg:mt-3;
+  }
+  .icon-button {
+    @apply hover:bg-control grid size-10 place-items-center rounded-full;
+  }
+
+  .appearance svg {
+    grid-area: 1 / 1;
+    @apply motion-safe:transition-[opacity,rotate];
+  }
+  .appearance[aria-pressed="true"] svg:first-child,
+  .appearance[aria-pressed="false"] svg:last-child {
+    opacity: 0;
+    rotate: -45deg;
+  }
+
+  .download::before {
+    content: "";
+    @apply size-4 shrink-0 bg-current;
+    mask: url("./components/download.svg?no-inline") center / contain no-repeat;
+  }
+  .package-icon {
+    background: light-dark(transparent, #ededf0);
+    box-shadow: 0 0 0 3px light-dark(transparent, #ededf0);
+  }
+  .icon {
+    @apply size-4 shrink-0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .compatibility {
+    @apply block size-7 shrink-0 data-[separated]:ml-2 max-[350px]:size-6 max-[350px]:data-[separated]:ml-1;
+    background: url("./components/compatibility.svg?no-inline") 0 0 / 1000% 100% no-repeat;
+  }
+  .compatibility[data-icon="macos"] {
+    background-position-x: calc(100% / 9);
+  }
+  .compatibility[data-icon="7"] {
+    background-position-x: calc(200% / 9);
+  }
+  .compatibility[data-icon="8"] {
+    background-position-x: calc(300% / 9);
+  }
+  .compatibility[data-icon="9"] {
+    background-position-x: calc(400% / 9);
+  }
+  .compatibility[data-icon="inferred-7"] {
+    background-position-x: calc(500% / 9);
+  }
+  .compatibility[data-icon="inferred-8"] {
+    background-position-x: calc(600% / 9);
+  }
+  .compatibility[data-icon="inferred-9"] {
+    background-position-x: calc(700% / 9);
+  }
+  .compatibility[data-icon="rhino"] {
+    background-position-x: calc(800% / 9);
+  }
+  .compatibility[data-icon="grasshopper"] {
+    background-position-x: 100%;
+  }
+
+  .pill,
+  .warning-pill {
+    @apply inline-block rounded-sm px-1.5 py-0.5 text-xs font-medium;
+  }
+  .pill {
+    @apply bg-control;
+  }
+  .warning-pill {
+    @apply bg-tint text-warning;
+  }
+  .link,
+  .icon-link {
+    @apply text-ink font-medium hover:underline;
+  }
+  .icon-link {
+    @apply inline-flex items-center gap-1;
+  }
+  .footer-links {
+    @apply text-body flex flex-wrap justify-between gap-x-3 font-medium;
+  }
+  .footer-links a {
+    @apply inline-flex min-h-9 items-center gap-1.5 hover:underline;
+  }
+  .back-link {
+    @apply text-muted hover:text-ink text-ui inline-flex min-h-7 items-center gap-1 font-medium;
+  }
+  .title {
+    @apply text-[26px] leading-tight font-semibold tracking-[-.035em] sm:text-[30px];
+  }
+  .page-heading {
+    @apply flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-7 sm:py-10;
+  }
+  .section-heading,
+  .guide h2 {
+    @apply text-ink flex items-center gap-2.5 text-[17px] leading-6 font-semibold tracking-[-.02em];
+  }
+  .section-heading .icon {
+    @apply text-muted;
+  }
+  .prose-copy {
+    @apply text-body text-sm leading-6;
+  }
+  .note {
+    @apply text-muted text-ui leading-[1.7];
+  }
+  .prose-copy strong {
+    @apply text-ink font-semibold;
+  }
+  .browse-grid {
+    @apply grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-8;
+  }
+  .browse-link {
+    @apply text-body hover:text-ink text-ui flex min-h-11 items-center gap-3 font-medium underline-offset-4 hover:underline;
+  }
+  .browse-link .compatibility {
+    @apply size-5;
+  }
+  .browse-link .icon {
+    @apply text-muted first:mx-0.5 last:ml-auto;
+  }
+  .guide {
+    @apply space-y-3 leading-[1.8] text-pretty wrap-anywhere sm:p-8;
+  }
+  .guide h2 {
+    @apply border-line mt-6 border-t pt-6;
+  }
+  .guide ol,
+  .guide ul {
+    @apply marker:text-muted space-y-3 pl-5;
+  }
+  .guide ol {
+    @apply list-decimal marker:font-semibold;
+  }
+  .guide li {
+    @apply pl-1;
+  }
+  .guide ul {
+    @apply list-disc;
+  }
+  .guide a {
+    @apply text-ink decoration-muted/60 underline underline-offset-4 hover:decoration-current;
+  }
+  .guide code {
+    @apply bg-control text-ui inline-block max-w-full rounded px-1.5 py-0.5 leading-5;
+  }
+  .guide pre code {
+    @apply block rounded-lg p-4 wrap-anywhere whitespace-pre-wrap;
+  }
+  .guide .compatibility {
+    @apply mr-1 inline-block align-middle;
+  }
+
+  .gallery {
+    @apply grid items-start lg:grid-cols-[18rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8;
+  }
+  #tools {
+    @apply bg-canvas sticky top-0 z-10 grid grid-cols-[1fr_auto] items-center gap-2.5 py-3 sm:grid-cols-[1fr_auto_auto] sm:py-4 lg:grid-cols-[1fr_auto] lg:gap-4 lg:pt-7 lg:pb-5;
+  }
+  .search-field {
+    @apply bg-surface ring-ink/20 focus-within:ring-ink flex h-10 min-w-0 items-center gap-2 rounded-lg px-3 ring-1 ring-inset focus-within:ring-2 motion-safe:transition-shadow max-sm:col-span-2;
+  }
+  .sidebar {
+    @apply sticky top-5 col-start-1 row-span-3 row-start-1 -mx-1 mt-7 hidden max-h-[calc(100dvh-2.5rem)] overflow-y-auto px-1 py-px lg:block;
+  }
+  .sort select {
+    @apply h-10 w-51 appearance-none justify-start max-[370px]:w-42;
+  }
+  .sort select:open {
+    @apply bg-canvas ring-ink/15 ring-1;
+  }
+  .sort:has(select:open) > svg:last-child {
+    rotate: 180deg;
+  }
+  @supports (appearance: base-select) {
+    .sort select,
+    .sort select::picker(select) {
+      appearance: base-select;
+    }
+    .sort select::picker-icon {
+      display: none;
+    }
+    .sort select::picker(select) {
+      @apply text-ink bg-surface ring-line text-ui rounded-xl border-0 p-2 shadow-lg ring-1;
+      min-width: 12.75rem;
+      margin-block: 6px;
+      inset-inline-start: auto;
+      inset-inline-end: anchor(right);
+    }
+    .sort option {
+      @apply hover:bg-control focus-visible:bg-control flex cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 focus-visible:outline-none;
+    }
+    .sort option:disabled {
+      @apply text-muted cursor-default hover:bg-transparent;
+    }
+    .sort option:checked {
+      @apply font-semibold;
+    }
+    .sort option::checkmark {
+      order: 1;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .sort select::picker(select) {
+        transition:
+          opacity 150ms,
+          translate 150ms ease-out;
+        @starting-style {
+          opacity: 0;
+          translate: 0 -4px;
+        }
+      }
+    }
+  }
+
+  .filters fieldset {
+    @apply flex min-w-0 flex-wrap gap-2;
+  }
+  .filters legend {
+    @apply text-muted mb-1.5 pl-2.5 text-xs font-medium;
+  }
+  .filter-choice {
+    @apply hover:text-ink px-3 leading-4 max-[360px]:gap-1.5 max-[360px]:px-2.5;
+  }
+  .filter-choice[aria-pressed="true"],
+  .filter-choice[data-active] {
+    @apply bg-hover text-ink ring-ink/20 hover:ring-ink/35 forced-colors:outline-2;
+  }
+  .filter-choice .compatibility:is([data-icon="rhino"], [data-icon="grasshopper"]) {
+    @apply size-5;
+  }
+  .filter-choice .compatibility:is([data-icon="windows"], [data-icon="macos"]) {
+    @apply size-6;
+  }
+
+  .package-card {
+    @apply relative grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 p-4 @sm:p-5 @xl:grid-cols-[auto_minmax(0,1fr)_auto_9rem] @xl:gap-x-4 @xl:px-7 @xl:py-6;
+  }
+  .package-card > img {
+    @apply row-span-2;
+  }
+  .package-card h2 {
+    @apply flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-base font-semibold tracking-[-.02em] wrap-anywhere @max-xl:col-span-2;
+  }
+  .card-metrics {
+    @apply text-muted col-start-3 row-start-2 grid justify-items-end gap-1 text-right text-xs @xl:col-start-4 @xl:row-span-2 @xl:row-start-1;
+  }
+  .card-compatibility {
+    @apply relative col-span-2 row-start-4 flex items-center gap-0.5 @xl:col-span-1 @xl:col-start-3 @xl:row-span-2 @xl:row-start-1 @xl:mr-2 @xl:justify-self-end;
+  }
+  .package-card .card-description {
+    @apply col-span-full my-3.5 @xl:col-end-4 @xl:mt-5 @xl:mb-0;
+  }
+  .package-card .control {
+    @apply relative col-start-3 row-start-4 justify-self-end px-3 max-[380px]:gap-1.5 max-[380px]:px-2.5 @xl:col-start-4 @xl:row-start-3 @xl:mt-5;
+  }
+  .package-card .compatibility {
+    @apply size-5.5 max-[380px]:size-4.5;
+  }
+  .card-description {
+    @apply text-body text-ui line-clamp-2 leading-[1.75] wrap-anywhere;
+  }
+  .package-card:has(h2 a:focus-visible) {
+    @apply outline-ink outline-2 outline-offset-2;
+  }
+  .package-card h2 a {
+    @apply decoration-muted/60 min-h-6 text-left decoration-1 underline-offset-4 after:absolute after:inset-0 hover:underline focus-visible:underline focus-visible:outline-none;
+  }
+  .package-card:nth-child(n + 9) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 164px;
+  }
+
+  .package-card,
+  .package-link {
+    @apply ring-inset motion-safe:transition-shadow;
+  }
+  @media (hover: hover) {
+    .package-card:hover,
+    .package-link:hover {
+      @apply ring-ink/30 shadow-[0_4px_14px_#0f172a0d];
+    }
+  }
+  .package-link {
+    @apply flex items-center gap-3 p-5;
+  }
+  .package-link strong {
+    @apply font-semibold underline-offset-4;
+  }
+  .package-link:hover strong {
+    @apply underline;
+  }
+  .package-link .icon {
+    @apply text-muted motion-safe:transition-transform;
+  }
+  .package-link:hover .icon:last-of-type {
+    @apply text-ink motion-safe:translate-x-0.5;
+  }
+  .publisher-link {
+    @apply text-body hover:text-ink font-medium underline decoration-current/30 underline-offset-3 hover:decoration-current;
+  }
+
+  .stat-row {
+    @apply text-ui grid grid-cols-[1fr_4.5rem_4.5rem] items-center gap-x-4 gap-y-1 py-1.5 tabular-nums max-[380px]:grid-cols-[1fr_4rem_3.5rem] max-[380px]:gap-x-2 lg:grid-cols-[6.75rem_1fr_4.5rem_4.5rem];
+  }
+  .stat-row .compatibility {
+    @apply size-6;
+  }
+  .stat-row > svg {
+    @apply bg-control h-2 w-full rounded-full fill-current max-lg:col-span-full max-lg:row-start-2;
+  }
+  .platform-row {
+    @apply grid-cols-[1fr_3rem_3rem] gap-x-2 max-[380px]:grid-cols-[1fr_3rem] max-lg:py-2 lg:grid-cols-[11.5rem_1fr_4rem_3rem] lg:gap-x-4;
+  }
+  .platform-row > svg {
+    @apply max-[380px]:col-span-1;
+  }
+
+  .directory li {
+    @apply break-inside-avoid;
+  }
+  .directory a {
+    @apply hover:text-ink block py-1.5 wrap-anywhere hover:underline;
+  }
+
+  .keywords a {
+    @apply bg-control text-body hover:bg-hover hover:text-ink inline-block rounded-full px-3 py-1.5 text-xs;
+  }
+  .download-counts {
+    @apply flex flex-wrap gap-x-8 gap-y-3 tabular-nums;
+  }
+  .download-counts dt,
+  .package-facts dt {
+    @apply text-muted shrink-0 text-xs;
+  }
+  .download-counts dd {
+    @apply mt-1 text-xl font-semibold tracking-tight;
+  }
+  .package-facts {
+    @apply border-line mt-5 grid gap-x-6 gap-y-2.5 border-t pt-5 sm:max-lg:grid-cols-2;
+  }
+  .package-facts > div {
+    @apply flex items-baseline justify-between gap-4;
+  }
+  .package-facts dd {
+    @apply text-ui text-right font-medium tabular-nums;
+  }
+
+  .build-row {
+    @apply grid-cols-[minmax(0,1fr)_auto] gap-x-3 md:grid-cols-[2.2fr_1.45fr_1fr_6rem] md:gap-x-5 lg:grid-cols-[2.2fr_1.45fr_1fr_9rem];
+  }
+  .build-targets {
+    @apply grid items-center gap-x-3 gap-y-2 md:grid-cols-[1.1fr_1fr];
+  }
+  .build-info {
+    @apply text-body flex flex-wrap items-center gap-x-3 gap-y-1;
+  }
+  .build-info > span {
+    @apply inline-flex items-center gap-1.5;
+  }
+  .build-info .compatibility {
+    @apply size-5;
+  }
+
+  .history > li {
+    @apply grid scroll-mt-24 gap-1 py-4 sm:grid-cols-[minmax(8rem,0.3fr)_1fr] sm:items-start sm:gap-5;
+  }
+  .history > li:target strong {
+    @apply bg-ink text-surface -mx-1.5 rounded px-1.5;
+  }
+  .history > li > div {
+    @apply flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:pt-1;
+  }
+  .history strong {
+    @apply font-semibold tabular-nums;
+  }
+  .history time {
+    @apply text-muted text-xs max-sm:ml-auto sm:basis-full;
+  }
+  .history small {
+    @apply text-muted text-xs whitespace-nowrap tabular-nums;
+  }
+  .history ul li {
+    @apply flex min-h-10 items-center justify-between gap-3;
+  }
+  .history a {
+    @apply inline-flex min-h-10 flex-1 items-center gap-2 underline-offset-4;
+  }
+
+  .disclosure {
+    @apply border-line border-t;
+  }
+  .disclosure summary {
+    @apply text-body hover:text-ink text-ui flex min-h-14 items-center gap-2.5 font-medium;
+  }
+  .disclosure summary svg {
+    @apply text-muted;
+  }
+  .disclosure summary svg:last-child {
+    @apply ml-auto motion-safe:transition-transform;
+  }
+  .disclosure[open] summary svg:last-child {
+    @apply rotate-180;
+  }
+
+  .description {
+    @apply text-body text-sm leading-[1.8];
+  }
+  .description > * + * {
+    @apply mt-3;
+  }
+  .description a {
+    @apply text-ink decoration-muted underline underline-offset-2;
+  }
+  .description ul {
+    @apply list-disc pl-5;
+  }
+  .description ol {
+    @apply list-decimal pl-5;
+  }
+  .description pre {
+    @apply bg-canvas overflow-auto rounded-md p-3;
+  }
+  .description code {
+    @apply text-ui;
+  }
+  .description h3,
+  .description h4 {
+    @apply text-ink font-semibold;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid #4b5563;
-  outline-offset: 3px;
+html[data-mobile] a[href^="rhino:"],
+html:not([data-mobile]) :is(.mobile-share, .mobile-install),
+html:not([data-sharing]) [data-share],
+html:not([data-restoring]) .restoring,
+[data-restoring] .restoring + span,
+[data-restoring] #results {
+  display: none;
+}
+@media (scripting: none) {
+  .gallery {
+    display: block;
+  }
+  .appearance,
+  .gallery-only,
+  #tools,
+  .sidebar,
+  [data-copy] {
+    display: none;
+  }
 }

@@ -1,5 +1,5 @@
 enableGlobalVirtualStore: false
 
-onlyBuiltDependencies:
-    - "@tailwindcss/oxide"
-    - esbuild
+# SVGO and css-select still require 7.x, which has no patched release.
+overrides:
+  css-what@7: 8.1.0

@@ -1,18 +1,12 @@
-.DS_Store
-
-# web
+/artifacts/
 node_modules/
-.pnpm-store/
-*.local
+.astro/
 
-*.log
-web/public/catalog-2.local.json
+*.local*
+.env*
+.npmrc
 
+.DS_Store
+.vs/
 .vscode/*
 !.vscode/tasks.json
-
-# dotnet
-artifacts/
-.vs/
-*.csproj.user
-local.settings.json

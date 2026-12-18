@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 28" fill="#48484d" fill-rule="evenodd">
+  <style>
+    .outline { fill: none; stroke: #58585f; stroke-width: 1.4; stroke-linejoin: round; }
+    .digit { fill: #1d1d1f; }
+    @media (prefers-color-scheme: dark) {
+      .top { stop-color: #f6f6f7; }
+      .bottom { stop-color: #bdbec4; }
+      #silver { fill: white; }
+      #shadow { fill: #919198; }
+      svg { fill: #d2d2d7; }
+      .outline { stroke: #c2c2ca; }
+      .digit { fill: #f4f4f6; }
+    }
+  </style>
+  <metadata>
+    Apple icon adapted from Font Awesome Free 6.5.1 by @fontawesome, © 2023 Fonticons, Inc.
+    https://fontawesome.com/license/free
+  </metadata>
+  <defs>
+    <path id="head" d="M.9 2.4H5.4C6.2 6.2 4.6 9.4 2.9 11.7Q3.2 12.6 4.4 12.8C7 10.2 8.1 6.8 8.2 2.1Q12 4.9 13.2 10.1L15.5 14Q16.9 15.8 20.5 14.4Q20.1 16.3 18.4 17.7Q20.9 18.2 26.8 13.5C26.5 16.9 21.3 19.9 20.4 22.4Q19.6 25.1 17.4 26.2Q12.5 21.9 6.9 20.2Q4.6 16 .9 14Z"/>
+    <clipPath id="profile"><use href="#head"/></clipPath>
+    <g id="rhino" clip-path="url(#profile)">
+      <path d="M0 0H14V9.1L5.2 14.3L7 22H0Z"/>
+      <path d="M14 10.6L7.2 14.7Q7 15.7 8.4 15.7L10.1 16L12.2 17.5L15.2 16.4Q13.6 17.6 12.8 19.9Q12.5 20.7 9 19.1L8.2 16.6L8 21L17.6 27L15.1 23.5L19.8 27H28V11ZM16.8 23C17.7 22.2 19.5 23.5 18.2 24.6Z"/>
+    </g>
+    <g id="outline" class="outline">
+      <use href="#head"/>
+      <path d="M13.2 10.1L6.2 14.5L6.9 20.2M9.6 16L12 17.5L14.6 16.5"/>
+    </g>
+    <linearGradient id="graphite" x1="0" y1="0" x2="0" y2="1">
+      <stop class="top" stop-color="#494949"/>
+      <stop class="bottom" offset="1" stop-color="#282829"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="1" x2="1" y2=".3">
+      <stop stop-color="#669f20"/>
+      <stop offset=".6" stop-color="#76ae2c"/>
+      <stop offset="1" stop-color="#83b935"/>
+    </linearGradient>
+    <path id="rhp" d="M-9-10H9Q10-10 10-9V-4C10-2.5 11-2.1 12.3-3.2A4.25 4.25 0 1 1 12.3 3.2C11 2.1 10 2.5 10 4V9Q10 10 9 10H4C2.5 10 2.1 11 3.2 12.3A4.25 4.25 0 1 1-3.2 12.3C-2.1 11-2.5 10-4 10H-9Q-10 10-10 9V-9Q-10-10-9-10Z"/>
+    <path id="gha" d="M-9-10H9Q10-10 10-9V-3Q10-2.5 10.5-2.5H12C13.5-2.5 12-4.4 15.5-4.4Q19.5-4.4 19.5 0T15.5 4.4C12 4.4 13.5 2.5 12 2.5H10.5Q10 2.5 10 3V9Q10 10 9 10H3Q2.5 10 2.5 10.5V12C2.5 13.5 4.4 12 4.4 15.5Q4.4 19.5 0 19.5T-4.4 15.5C-4.4 12-2.5 13.5-2.5 12V10.5Q-2.5 10-3 10H-9Q-10 10-10 9V3.6C-10 2.4-9.1 2.2-8.1 3A4.6 4.6 0 1 0-8.1-3C-9.1-2.2-10-2.4-10-3.6V-9Q-10-10-9-10Z"/>
+    <clipPath id="rhp-clip"><use href="#rhp"/></clipPath>
+    <clipPath id="gha-clip"><use href="#gha"/></clipPath>
+  </defs>
+  <path d="M4 4h9v9H4zm11 0h9v9h-9zM4 15h9v9H4zm11 0h9v9h-9z"/>
+  <path transform="translate(32.7 2) scale(.047)" d="M318.7 268.7c-.2-36.7 16.4-64.4 50-84.8-18.8-26.9-47.2-41.7-84.7-44.6-35.5-2.8-74.3 20.7-88.5 20.7-15 0-49.4-19.7-76.4-19.7C63.3 141.2 4 184.8 4 273.5q0 39.3 14.4 81.2c12.8 36.7 59 126.7 107.2 125.2 25.2-.6 43-17.9 75.8-17.9 31.8 0 48.3 17.9 76.4 17.9 48.6-.7 90.4-82.5 102.6-119.3-65.2-30.7-61.7-90-61.7-91.9zm-56.6-164.2c27.3-32.4 24.8-61.9 24-72.5-24.1 1.4-52 16.4-67.9 34.9-17.5 19.8-27.8 44.3-25.6 71.9 26.1 2 49.9-11.4 69.5-34.3z"/>
+  <g transform="translate(56 0)">
+    <use href="#rhino" transform="translate(.5 5) scale(.83)"/>
+    <path id="v7" class="digit" transform="translate(-.5 -2) scale(1.13)" d="M15 3h8v1.6L18.4 15h-2.8l4.6-9.7H15Z"/>
+  </g>
+  <g transform="translate(84 0)">
+    <use href="#rhino" transform="translate(.5 5) scale(.83)"/>
+    <path id="v8" class="digit" transform="translate(-.5 -2) scale(1.13)" d="M19 2.7c2.5 0 4 1.3 4 3.2 0 1.2-.7 2.2-1.8 2.7 1.4.5 2.2 1.5 2.2 3 0 2.2-1.8 3.7-4.4 3.7s-4.4-1.5-4.4-3.7c0-1.5.8-2.5 2.2-3C15.7 8.1 15 7.1 15 5.9c0-1.9 1.5-3.2 4-3.2ZM19 4.6a1.6 1.6 0 1 0 0 3.2 1.6 1.6 0 1 0 0-3.2Zm0 5a1.9 1.8 0 1 0 0 3.6 1.9 1.8 0 1 0 0-3.6Z"/>
+  </g>
+  <g transform="translate(112 0)">
+    <use href="#rhino" transform="translate(.5 5) scale(.83)"/>
+    <path id="v9" class="digit" transform="translate(-.5 -2) scale(1.13)" d="M15 12h2.5c.2.8.8 1.2 1.6 1.2 1.4 0 2.1-1.4 2.1-3.7-.5.9-1.5 1.3-2.7 1.3-2.2 0-3.9-1.6-3.9-3.9 0-2.5 1.9-4.2 4.4-4.2 3.1 0 4.7 2.2 4.7 6.1 0 4.2-1.7 6.5-4.7 6.5-2.2 0-3.7-1.4-4-3.3Zm4-7.2a2 2.1 0 1 0 0 4.2 2 2.1 0 1 0 0-4.2Z"/>
+  </g>
+  <g transform="translate(140 0)">
+    <use href="#outline" transform="translate(.5 5) scale(.83)"/>
+    <use href="#v7"/>
+  </g>
+  <g transform="translate(168 0)">
+    <use href="#outline" transform="translate(.5 5) scale(.83)"/>
+    <use href="#v8"/>
+  </g>
+  <g transform="translate(196 0)">
+    <use href="#outline" transform="translate(.5 5) scale(.83)"/>
+    <use href="#v9"/>
+  </g>
+  <!-- Offset copies of each silhouette form the two sides of its bevel. -->
+  <g transform="translate(237.5 14) scale(.9) rotate(-45)" clip-path="url(#rhp-clip)">
+    <use href="#rhp" id="silver" fill="#777"/>
+    <g transform="translate(0 1.5)" clip-path="url(#rhp-clip)">
+      <use href="#rhp" id="shadow" fill="#171718"/>
+      <use href="#rhp" y="-3" fill="url(#graphite)"/>
+    </g>
+  </g>
+  <g transform="translate(265.5 14) scale(.9) rotate(-45)" clip-path="url(#gha-clip)">
+    <use href="#gha" fill="#a5cd6b"/>
+    <g transform="translate(-1.7 0)" clip-path="url(#gha-clip)">
+      <use href="#gha" fill="#487515"/>
+      <use href="#gha" x="3.4" fill="url(#leaf)"/>
+    </g>
+  </g>
+</svg>

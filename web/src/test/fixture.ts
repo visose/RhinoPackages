@@ -4,8 +4,8 @@ export function packageFixture(overrides: Partial<Package> = {}): Package {
   return {
     id: "ExamplePackage",
     version: "1.2.3",
-    releasedAt: "2026-08-12T10:00:00Z",
-    sourceUpdatedAt: "2026-08-12T11:00:00Z",
+    releasedAt: Date.parse("2026-08-12T10:00:00Z"),
+    addedAt: Date.parse("2026-08-12T11:00:00Z"),
     authors: "Example Author",
     owners: [{ id: 42, name: "Example Publisher" }],
     downloads: 1234,
@@ -16,8 +16,8 @@ export function packageFixture(overrides: Partial<Package> = {}): Package {
     compatibility: [
       {
         platform: "windows",
-        platformRaw: "win",
-        rhinoVersion: { raw: "8", major: 8 },
+        major: 8,
+        version: "1.2.3",
         hosts: ["rhino", "grasshopper"],
       },
     ],
@@ -27,7 +27,7 @@ export function packageFixture(overrides: Partial<Package> = {}): Package {
 
 export function catalogFixture(packages = [packageFixture()]): Catalog {
   return {
-    schemaVersion: 2,
+    weekly: false,
     fetchedAt: "2026-08-13T07:59:00Z",
     packages,
   };

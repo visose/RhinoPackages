@@ -1,0 +1,21 @@
+---
+import { Icon } from "../components/Icons";
+import Layout from "./Layout.astro";
+
+interface Props {
+  frontmatter: { title: string; description: string };
+}
+const { title, description } = Astro.props.frontmatter;
+---
+
+<Layout title={title + " | Rhino Packages"} description={description}>
+  <article class="mx-auto max-w-3xl pt-5 sm:pt-7">
+    <a class="back-link" href="/guides/">
+      <Icon name="left" /> Plugin guides
+    </a>
+    <h1 class="title mt-4 mb-6 text-balance sm:mb-8">{title}</h1>
+    <div class="guide content-panel prose-copy">
+      <slot />
+    </div>
+  </article>
+</Layout>

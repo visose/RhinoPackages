@@ -1,0 +1,286 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import BackLink from "../../components/BackLink.astro";
+import Downloads from "../../components/Downloads.astro";
+import { Icon, PackageIcon } from "../../components/Icons";
+import { catalog, entries, moreFromPublisher, relatedPackages } from "../../data";
+import {
+  packagePath,
+  publisherPath,
+  installUrl,
+  badgePath,
+  formatDate,
+  relativeDate,
+} from "../../catalog/format";
+import { buildSummary, supportsOption } from "../../catalog/compatibility";
+import { distinctOwnerLabels } from "../../catalog/publishers";
+
+export function getStaticPaths() {
+  return entries.map((entry) => ({ params: { id: entry.pkg.id }, props: entry }));
+}
+type Props = (typeof entries)[number];
+const { pkg, summary, about } = Astro.props;
+const { id, owners, authors, keywords, homepageUrl, license, downloads, weekly } = pkg;
+const shownKeywords = keywords.length > 8 ? keywords.slice(0, 6) : keywords;
+const moreKeywords = keywords.slice(shownKeywords.length);
+const credited = authors && !owners.some((o) => o.name.toLowerCase() === authors.toLowerCase());
+const types = [];
+if (supportsOption(summary.compatibility, "rhino")) types.push("Rhino");
+if (supportsOption(summary.compatibility, "grasshopper")) types.push("Grasshopper");
+const type = types.length ? types.join(" & ") + " plugin" : undefined;
+const target = types.length ? types.join(" and ") : "Rhino";
+const { systems, text } = buildSummary(summary.compatibility);
+const title = id + " – " + (type ?? "Downloads and compatibility") + " | Rhino Packages";
+const description = text
+  ? "Download " + id + " for " + target + ". " + text
+  : id + " releases and installation instructions. Check the publisher’s requirements.";
+const suggestions = [
+  {
+    title: "More from this publisher",
+    icon: "publisher",
+    items: moreFromPublisher(summary).map((pkg) => ({ pkg, subtitle: undefined })),
+  },
+  {
+    title: "Related packages",
+    icon: "packages",
+    items: relatedPackages(summary).map(([pkg, tags]) => ({
+      pkg,
+      subtitle: tags.slice(0, 3).join(" · "),
+    })),
+  },
+] as const;
+const badge = badgePath(id);
+const url = new URL(packagePath(id), Astro.site);
+const image = pkg.iconUrl?.startsWith("https:") ? pkg.iconUrl : "/mark.svg";
+const markdown =
+  "[![" +
+  id +
+  " downloads on Rhino Packages](" +
+  new URL(badge, Astro.site).href +
+  ")](" +
+  url.href +
+  ")";
+const structured = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: id,
+  url: url.href,
+  description,
+  image: new URL(image, Astro.site).href,
+  applicationCategory: "DesignApplication",
+  softwareVersion: summary.version,
+  datePublished: new Date(summary.addedAt),
+  dateModified: pkg.sourceUpdatedAt,
+  operatingSystem: systems.length ? systems : undefined,
+  applicationSubCategory: type,
+  creditText: authors || undefined,
+};
+---
+
+<Layout title={title} description={description} image={image}>
+  <script
+    is:inline
+    type="application/ld+json"
+    slot="head"
+    set:html={JSON.stringify(structured).replaceAll("<", "\\u003c")}
+  />
+  <article class="pt-5 text-ui leading-6 wrap-anywhere sm:pt-7">
+    <BackLink />
+    <div class="panel mt-4 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_20rem] *:p-5 sm:*:p-7 lg:*:p-8">
+      <div>
+        <header class="flex items-start gap-3 sm:gap-4">
+          <div class="bg-canvas grid size-12 shrink-0 place-items-center rounded-xl sm:size-15">
+            <PackageIcon pkg={pkg} />
+          </div>
+          <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            <h1 class="title max-sm:text-[22px]">{id}</h1>
+            <span class="pill text-body tabular-nums">v{summary.version}</span>
+            {pkg.status === "stale" && <span class="warning-pill">Stale</span>}
+            {summary.prerelease && <span class="warning-pill">Pre-release</span>}
+            <div class="text-muted flex basis-full flex-wrap items-baseline gap-x-2 gap-y-1">
+              {owners.length
+                ? distinctOwnerLabels(owners).map((owner) => (
+                    <a class="publisher-link" href={publisherPath(owner.id)}>
+                      {owner.name}
+                    </a>
+                  ))
+                : authors}
+              {type && (
+                <span class="max-sm:basis-full sm:not-first:before:mr-2 sm:not-first:before:content-['·']">
+                  {type}
+                </span>
+              )}
+            </div>
+          </div>
+        </header>
+        <div class="mt-6 flex flex-wrap items-center gap-2 max-sm:*:flex-[1_0_45%] max-sm:*:px-1 max-[370px]:*:gap-1 max-[370px]:*:text-xs">
+          <a class="primary download" href={installUrl(id)}>
+            Install in Rhino
+          </a>
+          <a href="#downloads" class="control">
+            <Icon name="layers" /> Downloads
+          </a>
+          {homepageUrl && (
+            <a class="control" href={homepageUrl} target="_blank" rel="noreferrer ugc">
+              Website <Icon name="external" />
+            </a>
+          )}
+          <button class="control sm:ml-auto sm:min-w-26" data-share={packagePath(id)}>
+            <Icon name="share" />
+            <span aria-live="polite">Share</span>
+          </button>
+        </div>
+        <p class="mobile-install note mt-3 flex flex-wrap items-center gap-x-2">
+          Install from a Mac or PC.
+          <a class="icon-link min-h-8" href="#install">
+            How to install <Icon name="down" className="size-3.5" />
+          </a>
+        </p>
+        {summary.description.length > 600 ? (
+          <details class="group mt-5">
+            <summary>
+              <span class="description block group-open:hidden">
+                {summary.description.slice(0, 320).replace(/\s+\S*$/, "")}…
+              </span>
+              <span class="icon-link mt-2">
+                <span class="group-open:hidden">Read more</span>
+                <span class="hidden group-open:inline">Show less</span>
+                <Icon name="down" className="group-open:rotate-180" />
+              </span>
+            </summary>
+            <div class="description mt-2" set:html={about} />
+          </details>
+        ) : (
+          about && <div class="description mt-5" set:html={about} />
+        )}
+        {keywords.length > 0 && (
+          <ul class="keywords mt-5 flex flex-wrap items-center gap-2" aria-label="Keywords">
+            {shownKeywords.map((k) => (
+              <li class="min-w-0">
+                <a href={"/?search=" + encodeURIComponent(k)}>{k}</a>
+              </li>
+            ))}
+            {moreKeywords.length > 0 && (
+              <li class="min-w-0">
+                <details class="group">
+                  <summary class="icon-link p-1 text-xs">
+                    {moreKeywords.length} more{" "}
+                    <Icon name="down" className="group-open:rotate-180" />
+                  </summary>
+                  <div class="mt-2 flex flex-wrap gap-2">
+                    {moreKeywords.map((k) => (
+                      <a href={"/?search=" + encodeURIComponent(k)}>{k}</a>
+                    ))}
+                  </div>
+                </details>
+              </li>
+            )}
+          </ul>
+        )}
+      </div>
+      <div class="border-line border-t lg:border-t-0 lg:border-l">
+        <dl class="download-counts">
+          <div>
+            <dt>Total downloads</dt>
+            <dd>{downloads.toLocaleString("en-US")}</dd>
+          </div>
+          {weekly !== undefined && weekly <= downloads && (
+            <div>
+              <dt>Last 7 days</dt>
+              <dd>{weekly.toLocaleString("en-US")}</dd>
+            </div>
+          )}
+        </dl>
+        <dl class="package-facts">
+          <div>
+            <dt>Releases</dt>
+            <dd>{pkg.releases.length.toLocaleString("en-US")}</dd>
+          </div>
+          {pkg.releases.length > 1 && (
+            <div>
+              <dt>First released</dt>
+              <dd>{formatDate(summary.addedAt)}</dd>
+            </div>
+          )}
+          <div>
+            <dt>{pkg.releases.length > 1 ? "Updated" : "Released"}</dt>
+            <dd>
+              <time
+                datetime={new Date(summary.releasedAt).toISOString()}
+                title={relativeDate(summary.releasedAt, catalog.fetchedAt)}
+              >
+                {formatDate(summary.releasedAt)}
+              </time>
+            </dd>
+          </div>
+          {credited && owners.length > 0 && (
+            <div>
+              <dt>Authors</dt>
+              <dd>{authors}</dd>
+            </div>
+          )}
+          {license && (
+            <div>
+              <dt>License</dt>
+              <dd>{license}</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </div>
+    <Downloads pkg={pkg} />
+    {suggestions.map(
+      ({ title, icon, items }) =>
+        items.length > 0 && (
+          <section class="pt-9">
+            <h2 class="section-heading mb-4">
+              <Icon name={icon} /> {title}
+            </h2>
+            <ul class="grid gap-3 sm:grid-cols-2">
+              {items.map(({ pkg, subtitle }) => (
+                <li>
+                  <a class="package-link h-full" href={packagePath(pkg.id)}>
+                    <PackageIcon pkg={pkg} />
+                    <span>
+                      <strong class="text-sm">{pkg.id}</strong>
+                      {subtitle && <span class="text-muted block text-xs">{subtitle}</span>}
+                    </span>
+                    <Icon name="right" className="ml-auto" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ),
+    )}
+    <details class="disclosure mt-7 text-body">
+      <summary>
+        <Icon name="tag" /> Embed download badge <Icon name="down" />
+      </summary>
+      <p class="note">This README badge shows total Yak downloads and links to this page.</p>
+      <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+        <img loading="lazy" src={badge} alt={downloads.toLocaleString("en-US") + " downloads"} />
+        <button hidden class="control" data-copy={markdown}>
+          <Icon name="copy" />
+          <span aria-live="polite">Copy Markdown</span>
+        </button>
+      </div>
+      <textarea
+        aria-label="Badge Markdown"
+        readonly
+        rows="3"
+        class="mt-3 w-full rounded-lg bg-surface p-3 font-mono text-xs ring-1 ring-line"
+      >{markdown}</textarea>
+    </details>
+  </article>
+  <p class="note mt-7 text-center text-balance">
+    Need a custom plugin?{" "}
+    <a
+      class="icon-link min-h-8"
+      href="https://visose.com/contact?area=CAD%20plugin%20or%20integration"
+      data-visose="package"
+    >
+      Talk to visose <Icon name="external" className="size-3.5" />
+    </a>
+  </p>
+</Layout>

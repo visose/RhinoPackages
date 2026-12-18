@@ -1,0 +1,32 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { Icon } from "../../components/Icons";
+import { guides } from "../../guides";
+import BrowsePlugins from "../../components/BrowsePlugins.astro";
+---
+
+<Layout
+  title="Rhino and Grasshopper plugin guides | Rhino Packages"
+  description="Learn how to install Rhino and Grasshopper plugins, choose the right .yak file and find an older version for your setup."
+>
+  <header class="page-heading">
+    <h1 class="title">Plugin guides</h1>
+  </header>
+  <div class="browse-grid">
+    <ul class="grid gap-3">
+      {guides.map(({ url, title, description, icon }) => (
+        <li>
+          <a class="package-link items-start sm:items-center sm:gap-5 sm:px-7 sm:py-6" href={url}>
+            <Icon name={icon} className="size-5 max-sm:mt-0.5 sm:size-6" />
+            <span class="flex-1 text-pretty">
+              <strong class="tracking-[-.02em]">{title}</strong>
+              <span class="text-body text-ui mt-1.5 block leading-relaxed">{description}</span>
+            </span>
+            <Icon name="right" className="max-sm:mt-1" />
+          </a>
+        </li>
+      ))}
+    </ul>
+    <BrowsePlugins />
+  </div>
+</Layout>

@@ -1,6 +1,4 @@
 <Solution>
-  <Project Path="sync/src/RhinoPackages.Catalog/RhinoPackages.Catalog.csproj" />
-  <Project Path="sync/src/RhinoPackages.Functions/RhinoPackages.Functions.csproj" />
-  <Project Path="sync/src/RhinoPackages.Sync/RhinoPackages.Sync.csproj" />
-  <Project Path="sync/tests/RhinoPackages.Catalog.Tests/RhinoPackages.Catalog.Tests.csproj" />
+  <Project Path="sync/src/RhinoPackages.Sync.csproj" />
+  <Project Path="sync/tests/RhinoPackages.Sync.Tests.csproj" />
 </Solution>

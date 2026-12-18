@@ -1,0 +1,45 @@
+---
+import { Icon } from "./Icons";
+import { packagePath } from "../catalog/format";
+import type { Package } from "../catalog/types";
+
+interface Props {
+  packages: readonly Package[];
+}
+
+const names = Astro.props.packages.map(({ id }) => id);
+names.sort(new Intl.Collator("en", { numeric: true }).compare);
+const groups = Map.groupBy(names, (id) => id.charAt(0).toUpperCase().match(/[A-Z]/)?.[0] ?? "0–9");
+---
+
+<nav
+  id="letters"
+  aria-label="Jump to letter"
+  class="mb-5 scroll-mt-16 grid grid-cols-[repeat(auto-fit,minmax(2.25rem,1fr))] gap-1"
+>
+  {Array.from(groups.keys(), (letter) => (
+    <a
+      class="grid h-10 place-items-center rounded-full text-ui font-medium hover:bg-hover"
+      href={"#" + letter}
+    >
+      {letter}
+    </a>
+  ))}
+</nav>
+{Array.from(groups, ([letter, packages]) => (
+  <section id={letter} class="content-panel @container mb-5 scroll-mt-6">
+    <header class="border-line mb-3 flex items-center justify-between border-b pb-3">
+      <h2 class="section-heading">{letter}</h2>
+      <a class="icon-button text-muted size-9" href="#letters" aria-label="Back to letters">
+        <Icon name="up" />
+      </a>
+    </header>
+    <ul class="directory gap-x-6 text-body text-ui @md:columns-2 @2xl:columns-3 @5xl:columns-4">
+      {packages.map((id) => (
+        <li>
+          <a href={packagePath(id)}>{id}</a>
+        </li>
+      ))}
+    </ul>
+  </section>
+))}

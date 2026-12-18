@@ -1,0 +1,75 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout
+  title="Privacy | Rhino Packages"
+  description="What Rhino Packages remembers on your device and how we measure site traffic."
+>
+  <div class="mx-auto max-w-3xl">
+    <h1 class="title py-7 sm:py-10">Privacy</h1>
+    <article class="content-panel prose-copy space-y-8 [&_h2]:mb-3">
+      <section>
+        <h2 class="section-heading">Analytics cookies</h2>
+        <p>
+          We use Google Analytics to estimate visitor numbers and understand which pages and
+          features people use. Analytics is on by default. You can turn it off for this browser
+          without affecting how the directory works.
+        </p>
+        <label
+          hidden
+          class="text-ink mt-4 flex w-fit cursor-pointer items-center gap-3 font-medium"
+        >
+          <input
+            id="analytics"
+            aria-describedby="analytics-status"
+            type="checkbox"
+            role="switch"
+            class="bg-muted checked:bg-highlight relative h-5 w-9 shrink-0 cursor-pointer appearance-none rounded-full before:absolute before:inset-y-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-surface checked:before:translate-x-4 motion-safe:before:transition-transform"
+          />
+          Google Analytics
+        </label>
+        <p id="analytics-status" class="note mt-2" role="status"></p>
+        <noscript>Analytics is off without JavaScript.</noscript>
+        <p class="mt-4">
+          Turning analytics off stops future collection and removes our Google Analytics cookies. We
+          remember your opt-out in a separate cookie for 180 days. If it expires or you clear it,
+          analytics turns back on.
+        </p>
+        <p class="mt-3">
+          When analytics is on, Google receives a browser identifier, network and device
+          information, page visits, referral sources and selected actions. These include searches
+          with no results and clicks on Install, .yak downloads, visose and Buy Me a Coffee. We
+          exclude search terms from our events and don’t use advertising features. Analytics cookies
+          last up to six months.{" "}
+          <a class="link underline" href="https://policies.google.com/technologies/partner-sites">
+            How Google uses this data
+          </a>
+        </p>
+      </section>
+      <section>
+        <h2 class="section-heading">Your preferences</h2>
+        <p>
+          This browser remembers your platform, Rhino version filters and appearance. Clear the
+          filters or switch back to your device’s theme to reset them. Shared searches and filters
+          take precedence over saved filters. Search runs on your device, but links and server logs
+          can contain search terms.
+        </p>
+      </section>
+      <section>
+        <h2 class="section-heading">Hosting and search</h2>
+        <p>
+          Microsoft Azure processes requests to serve this site. Google Search Console reports how
+          often our pages appear in Google Search and how often people click through.
+        </p>
+      </section>
+      <section>
+        <h2 class="section-heading">External sites</h2>
+        <p>
+          Package icons and downloads can come from McNeel or the publisher. Your browser contacts
+          those servers directly. Their privacy policies apply when you use their services.
+        </p>
+      </section>
+    </article>
+  </div>
+</Layout>

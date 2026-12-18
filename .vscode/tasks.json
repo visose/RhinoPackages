@@ -5,26 +5,14 @@
       "label": "catalog: generate local",
       "type": "process",
       "command": "dotnet",
-      "args": [
-        "run",
-        "--project",
-        "${workspaceFolder}/sync/src/RhinoPackages.Sync/RhinoPackages.Sync.csproj",
-        "--",
-        "${workspaceFolder}/web/public/catalog-2.local.json"
-      ],
+      "args": ["run", "--project", "sync/src", "--", "artifacts/catalog.json"],
       "problemMatcher": "$msCompile"
     },
     {
       "label": "web: dev",
       "type": "process",
       "command": "pnpm",
-      "args": ["dev"],
-      "options": {
-        "cwd": "${workspaceFolder}/web",
-        "env": {
-          "VITE_CATALOG_URL": "/catalog-2.local.json"
-        }
-      }
+      "args": ["--dir", "web", "dev"]
     },
     {
       "label": "dev: refresh catalog and run web",

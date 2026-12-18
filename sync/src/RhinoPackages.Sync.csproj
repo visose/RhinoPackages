@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RhinoPackages.Sync.Tests" />
+    <PackageReference Include="NuGet.Versioning" Version="7.9.1" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,121 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import BackLink from "../../components/BackLink.astro";
+import { Icon, PackageIcon } from "../../components/Icons";
+import { cardDescription, packageCount, packagePath, publisherPath } from "../../catalog/format";
+import { publishers } from "../../data";
+
+export function getStaticPaths() {
+  return Array.from(publishers.accounts.values(), (account) => ({
+    params: { id: String(account.id) },
+    props: { account },
+  }));
+}
+
+const { account } = Astro.props;
+const { id, name, downloads, published, credits } = account;
+const namesakes =
+  publishers.byName.get(name.trim().toLowerCase())?.filter((o) => o.id !== id) ?? [];
+const title = namesakes.length ? name + " #" + id : name;
+const groups = [
+  { heading: "Published packages", items: published, icon: "packages", note: undefined },
+  {
+    heading: "Author credits",
+    items: credits,
+    icon: "publisher",
+    note: "These credits match by name. Yak doesn’t verify the author’s account.",
+  },
+] as const;
+function preview(items: typeof published) {
+  return (
+    items
+      .slice(0, 3)
+      .map((pkg) => pkg.id)
+      .join(", ") + (items.length > 3 ? "…" : "")
+  );
+}
+---
+
+<Layout
+  title={title + " | Rhino Packages"}
+  description={"Rhino and Grasshopper packages published by " + title + ": " + preview(published)}
+>
+  <article class="mx-auto max-w-4xl pt-5 text-ui wrap-anywhere sm:pt-7">
+    <BackLink />
+    <header class="page-heading pt-4 sm:pt-5 sm:pb-8">
+      <div class="min-w-0">
+        <h1 class="title flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          {name}
+          {namesakes.length > 0 && <span class="pill text-muted tracking-normal">Yak #{id}</span>}
+        </h1>
+        <p class="note mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 tabular-nums">
+          <span class="inline-flex items-center gap-1.5">
+            <Icon name="packages" />
+            {packageCount(published.length)}
+          </span>
+          <span class="download inline-flex items-center gap-1.5">
+            {downloads.toLocaleString("en-US")} downloads
+          </span>
+        </p>
+      </div>
+      <a class="control" href={"/?owner=" + id}>
+        <Icon name="filters" /> Filter in gallery
+      </a>
+    </header>
+    {groups.map(
+      ({ heading, items, icon, note }) =>
+        items.length > 0 && (
+          <section class="not-first-of-type:mt-8">
+            <h2 class:list={["section-heading", !credits.length && "sr-only"]}>
+              <Icon name={icon} />
+              {heading}
+            </h2>
+            {note && <p class="note mt-1.5">{note}</p>}
+            <ul class:list={["grid gap-3", credits.length > 0 && "mt-4"]}>
+              {items.map((pkg) => (
+                <li>
+                  <a
+                    class="package-link flex-wrap sm:gap-x-4 sm:px-7 sm:py-6"
+                    href={packagePath(pkg.id)}
+                  >
+                    <PackageIcon pkg={pkg} />
+                    <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <strong class="text-base tracking-[-.02em]">{pkg.id}</strong>
+                      <span class="text-muted text-xs tabular-nums">v{pkg.version}</span>
+                      {pkg.prerelease && <span class="warning-pill">Pre-release</span>}
+                    </span>
+                    <span class="download text-muted hidden items-center gap-1.5 text-xs tabular-nums sm:inline-flex">
+                      {pkg.downloads.toLocaleString("en-US")} downloads
+                    </span>
+                    <Icon name="right" />
+                    {pkg.description && (
+                      <span class="card-description basis-full text-pretty">
+                        {cardDescription(pkg.description)}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ),
+    )}
+    {namesakes.length > 0 && (
+      <section class="mt-8">
+        <h2 class="section-heading mb-4">
+          <Icon name="publisher" /> Other accounts with this name
+        </h2>
+        {namesakes.map((other) => (
+          <a class="package-link mt-3 sm:px-7" href={publisherPath(other.id)}>
+            <span class="min-w-0 flex-1">
+              <strong class="text-sm">{other.name}</strong>
+              <span class="pill text-muted ml-2">Yak #{other.id}</span>
+              <span class="note mt-1 block">{preview(other.published)}</span>
+            </span>
+            <Icon name="right" />
+          </a>
+        ))}
+      </section>
+    )}
+  </article>
+</Layout>

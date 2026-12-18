@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="book" d="M12 6C9 4 6 4 2 4v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2Zm0 0v15"/>
+    <path id="lock" d="M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2ZM7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/>
+    <path id="sun" d="M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>
+    <path id="moon" d="M20.7 14A9 9 0 0 1 10 3.3 9 9 0 1 0 20.7 14Z"/>
+    <path id="help" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 4.5 2.6A3 3 0 0 0 12 14m0 3v.2"/>
+    <path id="packages" d="m12 2 9 5v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5"/>
+    <path id="stats" d="M4 20v-7m8 7V4m8 16V9"/>
+    <path id="info" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.4"/>
+    <path id="calendar" d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM7 3v4m10-4v4M3 10h18"/>
+    <path id="tag" d="M3 4a1 1 0 0 1 1-1h8l9 9a1.5 1.5 0 0 1 0 2l-7 7a1.5 1.5 0 0 1-2 0l-9-9V4Zm5 3a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z"/>
+    <path id="publisher" d="M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2m12-14a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"/>
+    <path id="sort" d="M8 20V4M4 8l4-4 4 4m4-4v16m-4-4 4 4 4-4"/>
+    <path id="reset" d="M3 11a9 9 0 1 1 2 7M3 5v6h6"/>
+    <path id="layers" d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/>
+    <path id="clock" d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 6v6l4 2"/>
+    <path id="device" d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm7 13v4m-4 0h8"/>
+    <path id="up" d="M12 20V4M5 11l7-7 7 7"/>
+    <path id="search" d="M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/>
+    <path id="close" d="M6 6l12 12M18 6 6 18"/>
+    <path id="down" d="m6 9 6 6 6-6"/>
+    <path id="right" d="m9 6 6 6-6 6"/>
+    <path id="left" d="m15 6-6 6 6 6"/>
+    <path id="external" d="M14 4h6v6m0-6L10 14m-1-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-4"/>
+    <path id="filters" d="M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2.25 2.25 0 1 1-4.5 0A2.25 2.25 0 0 1 10 7Zm8.5 10a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 1 1 4.5 0Z"/>
+    <path id="share" d="M12 15V3m-4 4 4-4 4 4M7 10H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/>
+    <path id="copy" d="M10 8h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2ZM15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/>
+  </defs>
+    <g id="target"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></g>
+</svg>

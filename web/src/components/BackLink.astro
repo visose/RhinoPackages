@@ -1,0 +1,50 @@
+---
+import { Icon } from "./Icons";
+import { collections } from "../discovery";
+
+const labels = Object.fromEntries(collections.map(({ url, heading }) => [url, heading]));
+---
+
+<a id="back-to-packages" class="back-link" href="/" data-collections={JSON.stringify(labels)}>
+  <Icon name="left" /> <span>Packages</span>
+</a>
+<script>
+  const back = document.querySelector<HTMLAnchorElement>("#back-to-packages");
+  const from = document.referrer ? new URL(document.referrer) : undefined;
+  const publisher = from?.pathname.startsWith("/publishers/");
+  const detail = from?.pathname.startsWith("/packages/") && from.pathname !== "/packages/";
+  const collection =
+    back?.dataset.collections && from
+      ? JSON.parse(back.dataset.collections)[from.pathname]
+      : undefined;
+  if (
+    back &&
+    from?.origin === location.origin &&
+    (from.pathname === "/" ||
+      from.pathname === "/packages/" ||
+      collection ||
+      publisher ||
+      (detail && location.pathname.startsWith("/publishers/")))
+  ) {
+    back.href = from.href;
+    const label = back.querySelector("span");
+    if (label) {
+      if (publisher) label.textContent = "Back to publisher";
+      else if (collection) label.textContent = collection;
+      else if (detail) label.textContent = "Back to package";
+      else label.textContent = from.pathname === "/" ? "Back to results" : "Packages A–Z";
+    }
+    back.onclick = (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // Skip #downloads entries. The referrer also omits directory fragments like #R.
+      const current = window.navigation?.currentEntry;
+      if (!current) return;
+      const previous = navigation
+        .entries()
+        .findLast((entry) => entry.index < current.index && entry.url?.split("#")[0] === from.href);
+      if (!previous) return;
+      event.preventDefault();
+      navigation.traverseTo(previous.key);
+    };
+  }
+</script>

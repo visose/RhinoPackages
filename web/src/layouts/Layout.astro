@@ -1,0 +1,148 @@
+---
+import { Font } from "astro:assets";
+import { Header } from "../components/Header";
+import { Footer } from "../components/Footer";
+import { collections } from "../discovery";
+import "../styles.css";
+
+interface Props {
+  title: string;
+  description: string;
+  image?: string;
+  noindex?: boolean;
+}
+const { title, description, image = "/mark.svg", noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const social = new URL(image, Astro.site);
+const inCatalog =
+  /^\/(packages|publishers)\//.test(canonical.pathname) ||
+  collections.some((c) => canonical.pathname === c.url);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      if (
+        /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      )
+        document.documentElement.dataset.mobile = "";
+      try {
+        const theme = localStorage.getItem("rhino-theme");
+        if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <Font cssVariable="--font-inter" preload />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Rhino Packages" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={social} />
+    <meta name="twitter:card" content="summary" />
+    <slot name="head" />
+  </head>
+  <body class="flex min-h-dvh flex-col" data-ga-id={process.env.GA4_MEASUREMENT_ID}>
+    <Header current={inCatalog ? "/" : canonical.pathname} />
+    <main class="wrap flex-1" id="main-content" tabindex="-1">
+      <slot />
+    </main>
+    {canonical.pathname !== "/" && <Footer />}
+    <script>
+      import { setupAnalytics } from "../analytics";
+      setupAnalytics();
+    </script>
+    <script>
+      const root = document.documentElement;
+      const nativeShare = root.hasAttribute("data-mobile") && navigator.share;
+      if (navigator.clipboard) {
+        for (const button of document.querySelectorAll<HTMLButtonElement>("button[data-copy]"))
+          button.hidden = false;
+      }
+      if (nativeShare || navigator.clipboard) root.dataset.sharing = "";
+      document.addEventListener("click", async (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest<HTMLButtonElement>(
+          "button[data-share],button[data-copy]",
+        );
+        const label = button?.querySelector("span");
+        if (!button || !label || button.disabled) return;
+        const { share, copy } = button.dataset;
+        const content = share ? new URL(share, location.origin).href : copy;
+        if (!content) return;
+        if (share && nativeShare) {
+          try {
+            await navigator.share({ url: content });
+            return;
+          } catch (error) {
+            if (error instanceof DOMException && error.name === "AbortError") return;
+          }
+        }
+        const text = label.textContent;
+        button.disabled = true;
+        try {
+          await navigator.clipboard.writeText(content);
+          label.textContent = "Copied";
+        } catch {
+          label.textContent = "Can't copy";
+        }
+        setTimeout(() => {
+          label.textContent = text;
+          button.disabled = false;
+        }, 1800);
+      });
+      function fallback(target: EventTarget | null) {
+        if (target instanceof HTMLImageElement && target.dataset.fallback) {
+          target.src = target.dataset.fallback;
+          delete target.dataset.fallback;
+        }
+      }
+      document.addEventListener("error", (event) => fallback(event.target), true);
+      for (const image of document.images)
+        if (image.complete && !image.naturalWidth) fallback(image);
+      const theme = document.querySelector<HTMLButtonElement>(".appearance");
+      if (theme) {
+        const system = matchMedia("(prefers-color-scheme: dark)");
+        const preferred = () => (system.matches ? "dark" : "light");
+        const apply = (value?: string | null) => {
+          if (value === "dark" || value === "light") root.dataset.theme = value;
+          else delete root.dataset.theme;
+          const dark = (root.dataset.theme ?? preferred()) === "dark";
+          theme.setAttribute("aria-pressed", String(dark));
+          theme.title = dark ? "Switch to light mode" : "Switch to dark mode";
+        };
+        apply(root.dataset.theme);
+        system.addEventListener("change", () => apply(root.dataset.theme));
+        window.addEventListener("storage", (event) => {
+          if (event.key === "rhino-theme" || event.key === null) apply(event.newValue);
+        });
+        window.addEventListener("pageshow", (event) => {
+          if (!event.persisted) return;
+          try {
+            apply(localStorage.getItem("rhino-theme"));
+          } catch {
+            apply(root.dataset.theme);
+          }
+        });
+        theme.onclick = () => {
+          const next = (root.dataset.theme ?? preferred()) === "dark" ? "light" : "dark";
+          apply(next === preferred() ? undefined : next);
+          try {
+            if (root.dataset.theme) localStorage.setItem("rhino-theme", root.dataset.theme);
+            else localStorage.removeItem("rhino-theme");
+          } catch {
+            /* The override still applies to this page. */
+          }
+        };
+      }
+    </script>
+  </body>
+</html>

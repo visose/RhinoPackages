@@ -1,0 +1,228 @@
+---
+import { CompatibilityIcon, Icon } from "./Icons";
+import { hostNames, platformNames, versionLabel } from "../catalog/compatibility";
+import { formatDate } from "../catalog/format";
+import type { RecordData } from "../catalog/parse";
+import { hostValues } from "../catalog/types";
+
+interface Props {
+  pkg: RecordData;
+}
+const { pkg } = Astro.props;
+const hostOrder = [...hostValues, "unknown"] as const;
+const sorted = pkg.releases.toSorted((a, b) => Date.parse(b.releasedAt) - Date.parse(a.releasedAt));
+const builds = pkg.releases
+  .flatMap((release) =>
+    release.files.flatMap((file) => {
+      if (!file.targets) return [];
+      const groups = Map.groupBy(file.targets, (t) =>
+        [t.major, t.maxMinor, t.targetedOnly].join("/"),
+      );
+      const versions = Array.from(groups.values(), ([target, ...rest]) => {
+        if (!target) throw new Error("Empty download group");
+        const { major, maxMinor, targetedOnly } = target;
+        const inferred = major !== file.rhinoVersion.major;
+        return {
+          major,
+          targetedOnly,
+          inferred,
+          label: versionLabel(major, inferred ? 0 : file.rhinoVersion.minor, maxMinor),
+          platforms: [target, ...rest].map((t) => t.platform),
+        };
+      }).sort((a, b) => b.major - a.major);
+      const latest = versions[0];
+      if (!latest) return [];
+      const common = versions.every((v) => v.platforms.join() === latest.platforms.join());
+      return { release, file, versions, common, major: latest.major };
+    }),
+  )
+  .sort((a, b) => b.major - a.major);
+const hasAlternatives = builds.some((build) => build.versions.some((v) => v.targetedOnly));
+function size(bytes: number) {
+  return bytes < 1048576 ? Math.ceil(bytes / 1024) + " KB" : (bytes / 1048576).toFixed(1) + " MB";
+}
+---
+
+<section id="downloads" class="mt-9 scroll-mt-6">
+  <h2 class="section-heading">
+    <Icon name="layers" className="size-5" /> Compatibility &amp; downloads
+  </h2>
+  {builds.length > 0 ? (
+    <div class="panel mt-4 px-5 leading-relaxed sm:px-7">
+      <div
+        class="build-row text-muted border-line hidden border-b py-3.5 text-xs font-medium md:grid"
+        aria-hidden="true"
+      >
+        <div class="build-targets">
+          <span>Rhino version</span>
+          <span>Platform</span>
+        </div>
+        <span>Plugin type</span>
+        <span>Release</span>
+        <span class="text-right">Download</span>
+      </div>
+      <ul class="divide-line divide-y">
+        {builds.map(({ release, file, versions, common }) => (
+          <li class="build-row grid items-center gap-y-3 py-5">
+            <div class="build-targets row-start-1">
+              {versions.map(({ major, inferred, label, targetedOnly, platforms }, i) => (
+                <>
+                  <div class="flex items-center gap-2 font-medium">
+                    <CompatibilityIcon value={major} inferred={inferred} />
+                    <span>
+                      {label}
+                      <small class="text-muted block text-xs font-normal">
+                        {targetedOnly ? "Targeted alternative" : inferred ? "Inferred" : "Targeted"}
+                      </small>
+                    </span>
+                  </div>
+                  {(!common || i === versions.length - 1) && (
+                    <div
+                      class:list={[
+                        "build-info",
+                        common && "md:col-start-2 md:row-start-1",
+                        common && versions.length === 2 && "md:row-span-2",
+                        common && versions.length === 3 && "md:row-span-3",
+                      ]}
+                    >
+                      {platforms.map((p) => (
+                        <span>
+                          <CompatibilityIcon value={p} />
+                          {platformNames[p]}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ))}
+            </div>
+            <div class="build-info max-md:col-span-2">
+              {hostOrder
+                .filter((host) => file.hosts?.includes(host))
+                .map((host) => (
+                  <span>
+                    {host !== "unknown" && <CompatibilityIcon value={host} />}
+                    {hostNames[host]}
+                  </span>
+                ))}
+            </div>
+            <div class="text-body tabular-nums max-md:col-span-2 max-md:row-start-3 max-md:mt-1">
+              <span class="md:sr-only">Version </span>
+              {release.version}
+              <span class="text-muted text-xs block max-md:inline max-md:ml-2">
+                Tag: {file.rhinoVersion.raw}
+              </span>
+              {release.prerelease && <span class="warning-pill ml-1">Pre-release</span>}
+            </div>
+            <div class="flex flex-col items-end gap-1 text-right max-md:col-start-2 max-md:row-start-1 lg:flex-row-reverse lg:items-center lg:gap-3">
+              {file.url ? (
+                <a
+                  class="control download"
+                  href={file.url}
+                  title={file.filename}
+                  aria-label={
+                    "Download " + file.filename + " for " + versions.map((v) => v.label).join(", ")
+                  }
+                >
+                  .yak
+                </a>
+              ) : (
+                <span class="text-muted">Unavailable</span>
+              )}
+              {file.size && (
+                <span class="text-xs whitespace-nowrap text-muted">{size(file.size)}</span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : (
+    <p class="text-muted mt-4">No recommended builds. See Version history for all files.</p>
+  )}
+  <p class="note mt-4">
+    Yak prefers the newest eligible stable release. Inferred matches use an earlier Rhino tag or
+    “any”. {hasAlternatives && "Yak doesn’t select targeted alternatives by default. "}
+    Check the publisher’s notes for compatibility.{" "}
+    <a href="/guides/compatibility/" class="link">
+      How matching works
+    </a>
+  </p>
+
+  <details class="disclosure mt-5">
+    <summary>
+      <Icon name="help" /> How to install <Icon name="down" />
+    </summary>
+    <div id="install" class="content-panel prose-copy mb-5 scroll-mt-16">
+      <p>
+        Select <strong>Install in Rhino</strong>, choose a version and confirm. Restart Rhino if
+        prompted.
+      </p>
+      <div class="border-line mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+        <p class="min-w-0 flex-[1_1_26rem]">
+          <strong class="block">Wrong Rhino version or no response?</strong>
+          Run <code class="bg-control rounded px-1.5 py-0.5 text-ui">_PackageManager</code> in your
+          preferred Rhino version and search for <strong>{pkg.id}</strong>.
+        </p>
+        <button hidden class="control min-w-46" data-copy={pkg.id}>
+          <Icon name="copy" /> <span aria-live="polite">Copy package name</span>
+        </button>
+      </div>
+      <p class="note mt-4">
+        Enable pre-releases if needed. For a specific build,{" "}
+        <a class="link underline" href="/guides/yak-files/">
+          install the .yak file manually
+        </a>
+        .
+      </p>
+    </div>
+  </details>
+  <details class="disclosure">
+    <summary>
+      <Icon name="clock" /> Version history{" "}
+      <span class="text-muted font-normal">{sorted.length.toLocaleString("en-US")}</span>
+      <Icon name="down" />
+    </summary>
+    <p class="note mb-4">
+      <a class="icon-link" href="/guides/older-versions/">
+        Install an older version <Icon name="right" />
+      </a>
+    </p>
+    <ol class="history panel divide-line mb-5 divide-y px-5 sm:px-7">
+      {sorted.map((release) => (
+        <li id={"version-" + release.version}>
+          <div>
+            <strong>{release.version}</strong>
+            {release.prerelease && <span class="warning-pill">Pre-release</span>}
+            <time datetime={release.releasedAt}>{formatDate(release.releasedAt)}</time>
+          </div>
+          <ul>
+            {release.files.map((file) => {
+              const { major, minor } = file.rhinoVersion;
+              const rhino = major
+                ? "Rhino " + major + (minor ? "." + minor : "")
+                : "Any Rhino version";
+              const label = platformNames[file.platform] + " · " + rhino;
+              return (
+                <li title={file.filename}>
+                  {file.url ? (
+                    <a
+                      href={file.url}
+                      aria-label={"Download " + pkg.id + " " + release.version + " for " + label}
+                      class="link download"
+                    >
+                      {label}
+                    </a>
+                  ) : (
+                    label + " (unavailable)"
+                  )}
+                  {file.size && <small>{size(file.size)}</small>}
+                </li>
+              );
+            })}
+          </ul>
+        </li>
+      ))}
+    </ol>
+  </details>
+</section>

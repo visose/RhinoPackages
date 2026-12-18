@@ -1,0 +1,112 @@
+---
+import Layout from "../layouts/Layout.astro";
+import { CompatibilityIcon, Icon } from "../components/Icons";
+import { PackageCard } from "../components/PackageList";
+import { countPackages, rankPackages } from "../catalog/filter";
+import { packageCount } from "../catalog/format";
+import { compatibilityOptions } from "../catalog/compatibility";
+import PackageDirectory from "../components/PackageDirectory.astro";
+import BrowsePlugins from "../components/BrowsePlugins.astro";
+import { controlsToQuery, defaultControls } from "../catalog/query";
+import { index } from "../data";
+import { collections } from "../discovery";
+
+export function getStaticPaths() {
+  return collections.map((collection) => ({
+    params: { collection: collection.slug },
+    props: collection,
+  }));
+}
+const { heading, description, filters, icon, title = heading } = Astro.props;
+const controls = { ...defaultControls, ...filters };
+const { sort, selected } = rankPackages(index.packages, controls, index.weekly);
+const matches = selected.map(({ pkg }) => pkg);
+const count = matches.length.toLocaleString("en-US");
+const facet = controls.rhinoVersions.length ? "platforms" : "rhinoVersions";
+const choices = compatibilityOptions
+  .filter((item) => item.key === facet)
+  .map(({ key, value, label }) => {
+    const selection = { ...controls, [key]: [value] };
+    return {
+      value,
+      label,
+      count: countPackages(matches, selection),
+      href: "/" + controlsToQuery(selection),
+    };
+  });
+---
+
+<Layout title={title + " | Rhino Packages"} description={description}>
+  <header class="page-heading">
+    <div class="max-w-2xl">
+      <h1 class="title flex items-center gap-3 max-[360px]:text-[22px]">
+        <CompatibilityIcon value={icon} /> {heading}
+      </h1>
+      <p class="prose-copy mt-3 text-pretty">{description}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+      <a class="control" href="#letters">
+        A–Z
+      </a>
+      <a class="control gallery-only" href={"/" + controlsToQuery(controls)}>
+        <Icon name="filters" /> Browse all {count}
+      </a>
+    </div>
+  </header>
+  <div class="browse-grid lg:grid-rows-[auto_1fr]">
+    <nav
+      aria-label="Filter this collection"
+      class="gallery-only flex flex-wrap gap-2 lg:col-start-2 lg:grid lg:gap-3"
+    >
+      <h2 class="section-heading mb-1 hidden lg:flex">
+        <Icon name="filters" /> {facet === "platforms" ? "Platform" : "Rhino version"}
+      </h2>
+      {choices
+        .filter((c) => c.count)
+        .map(({ value, label, count, href }) => (
+          <a
+            href={href}
+            class="filter-choice max-sm:flex-1 max-sm:gap-1 max-sm:px-1 lg:justify-start lg:pr-5"
+            aria-label={label + ": " + packageCount(count)}
+          >
+            <CompatibilityIcon value={value} /> {label}
+            <span class="text-muted tabular-nums max-sm:hidden lg:ml-auto">
+              {count.toLocaleString("en-US")}
+            </span>
+          </a>
+        ))}
+      {controls.targeted ? (
+        <a
+          class="icon-link text-ui min-h-8 basis-full lg:ml-3"
+          href={"/" + controlsToQuery({ ...controls, targeted: undefined })}
+        >
+          Include inferred matches <Icon name="right" />
+        </a>
+      ) : (
+        <a
+          href="/guides/compatibility/"
+          class="note basis-full underline decoration-current/40 underline-offset-4 hover:decoration-current lg:ml-3"
+        >
+          Includes inferred matches
+        </a>
+      )}
+    </nav>
+    <section class="lg:col-start-1 lg:row-span-2 lg:row-start-1">
+      <h2 class="section-heading mb-4">
+        <Icon name="stats" /> {sort === "weekly" ? "Popular this week" : "Most downloaded"}
+      </h2>
+      <ul class="@container grid grid-cols-1 gap-4">
+        {matches.slice(0, 8).map((pkg) => (
+          <PackageCard pkg={pkg} sort={sort} controls={controls} fetchedAt={index.fetchedAt} />
+        ))}
+      </ul>
+      <details class="disclosure mt-6">
+        <summary>
+          <Icon name="packages" /> All matches A–Z ({count}) <Icon name="down" />
+        </summary>
+        <PackageDirectory packages={matches} />
+      </details>
+    </section>
+    <BrowsePlugins />
+  </div>
+</Layout>

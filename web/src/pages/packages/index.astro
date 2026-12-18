@@ -1,0 +1,31 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { CompatibilityIcon, Icon } from "../../components/Icons";
+import { index } from "../../data";
+import PackageDirectory from "../../components/PackageDirectory.astro";
+import { collections } from "../../discovery";
+---
+
+<Layout
+  title="Packages A–Z | Rhino Packages"
+  description="An alphabetical directory of plugins for Rhino and Grasshopper from the Yak registry."
+>
+  <header class="page-heading">
+    <h1 class="title">Packages A–Z</h1>
+    <a class="control gallery-only" href="/">
+      <Icon name="search" /> Search and filter
+    </a>
+  </header>
+  <nav
+    class="mb-4 flex flex-wrap gap-2 max-sm:grid max-sm:grid-cols-2"
+    aria-label="Browse by plugin type or platform"
+  >
+    {collections.map(({ url, heading, icon, label }) => (
+      <a class="filter-choice max-sm:justify-start" href={url} aria-label={heading}>
+        <CompatibilityIcon value={icon} />
+        {label}
+      </a>
+    ))}
+  </nav>
+  <PackageDirectory packages={index.packages} />
+</Layout>
