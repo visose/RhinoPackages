@@ -1,5 +1,6 @@
 enableGlobalVirtualStore: false
 
-# SVGO and css-select still require 7.x, which has no patched release.
+# SVGO 4 still requires css-what 7 and css-select 6 (which pulls in domutils 3).
 overrides:
   css-what@7: 8.1.0
+  svgo@4>css-select@6: 7.0.0
