@@ -5,13 +5,16 @@ namespace RhinoPackages.Sync;
 
 public static class CatalogJson
 {
-    public static JsonSerializerOptions Options { get; } = CreateOptions();
-
-    public static async Task<Catalog> Deserialize(Stream stream, CancellationToken cancel)
+    public static JsonSerializerOptions Options { get; } = new(JsonSerializerDefaults.Web)
     {
-        var catalog = await JsonSerializer.DeserializeAsync<Catalog>(stream, Options, cancel);
-        return Validate(catalog);
-    }
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }
+    };
+
+    public static async Task<Catalog> Deserialize(Stream stream, CancellationToken cancel) =>
+        Validate(await JsonSerializer.DeserializeAsync<Catalog>(stream, Options, cancel));
 
     internal static Catalog Validate(Catalog? catalog)
     {
@@ -52,19 +55,5 @@ public static class CatalogJson
         }
 
         return catalog;
-    }
-
-    private static JsonSerializerOptions CreateOptions()
-    {
-        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        {
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-            RespectNullableAnnotations = true,
-            RespectRequiredConstructorParameters = true
-        };
-        options.Converters.Add(new JsonStringEnumConverter(
-            JsonNamingPolicy.CamelCase,
-            allowIntegerValues: false));
-        return options;
     }
 }

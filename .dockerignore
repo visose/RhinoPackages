@@ -7,7 +7,7 @@
 !sync/**/*.csproj
 !web/src/
 !web/public/
-!web/scripts/*.mjs
+!web/scripts/*.ts
 !web/.prettierignore
 !web/astro.config.ts
 !web/eslint.config.js

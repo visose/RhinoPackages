@@ -6,6 +6,7 @@ type Guide = MarkdownInstance<{
   description: string;
   order: number;
   icon: IconName;
+  packages?: string[];
 }>;
 
 export const guides = Object.values(import.meta.glob<Guide>("./pages/guides/*.md", { eager: true }))

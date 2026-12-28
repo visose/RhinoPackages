@@ -49,15 +49,7 @@ function BackToTop() {
   );
 }
 
-export default function Gallery({
-  first,
-  weekly,
-  fetchedAt,
-}: {
-  first: CatalogResults;
-  weekly: boolean;
-  fetchedAt: string;
-}) {
+export default function Gallery({ first }: { first: CatalogResults }) {
   const [catalog, setCatalog] = useState<Catalog>();
   const [error, setError] = useState<string>();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -66,12 +58,12 @@ export default function Gallery({
   const restoring = useRef(true);
   const owners = useMemo(() => collectOwners(catalog?.packages ?? []), [catalog]);
   const results = useMemo(
-    () => (catalog ? selectPackages(catalog.packages, controls, catalog.weekly) : first),
+    () => (catalog ? selectPackages(catalog, controls) : first),
     [catalog, controls, first],
   );
   const active = activeFilters(controls, owners);
   const unavailable = !!error && !!controlsToQuery(controls);
-  const popularity = catalog?.weekly ?? weekly;
+  const { weekly } = results;
 
   useEffect(() => {
     const root = document.documentElement;
@@ -84,13 +76,13 @@ export default function Gallery({
       })
       .catch((reason: unknown) => {
         if (controller.signal.aborted) return;
-        setControls(readControls(weekly));
+        setControls(readControls(first.weekly));
         setError(
           reason instanceof SyntaxError ? "This search index is invalid." : "Couldn’t load search.",
         );
       });
     return () => controller.abort();
-  }, [weekly]);
+  }, [first.weekly]);
 
   useLayoutEffect(() => {
     if (!catalog && !error) return;
@@ -112,7 +104,7 @@ export default function Gallery({
     function restore() {
       restoring.current = true;
       setFiltersOpen(false);
-      setControls(readControls(popularity));
+      setControls(readControls(weekly));
     }
     history.scrollRestoration = "manual";
     window.addEventListener("popstate", restore);
@@ -121,7 +113,7 @@ export default function Gallery({
       window.removeEventListener("popstate", restore);
       window.removeEventListener("pagehide", rememberPosition);
     };
-  }, [popularity]);
+  }, [weekly]);
 
   function more() {
     const next = { ...controls, page: results.page + 1 };
@@ -208,11 +200,11 @@ export default function Gallery({
             disabled={!catalog}
             className="picker px-9 text-left max-[370px]:pl-3"
             value={results.sort}
-            onChange={(event) => update({ sort: readSort(event.currentTarget.value, popularity) })}
+            onChange={(event) => update({ sort: readSort(event.currentTarget.value, weekly) })}
           >
             {controls.search.trim() && <option value="relevance">Best match</option>}
-            <option value="weekly" disabled={!popularity}>
-              Popular this week{!popularity && " (unavailable)"}
+            <option value="weekly" disabled={!weekly}>
+              Popular this week{!weekly && " (unavailable)"}
             </option>
             <option value="downloads">Most downloaded</option>
             <option value="updated">Recently updated</option>
@@ -280,7 +272,6 @@ export default function Gallery({
           <PackageList
             results={results}
             controls={controls}
-            fetchedAt={catalog?.fetchedAt ?? fetchedAt}
             onSearch={(search) => {
               update({ search });
               requestAnimationFrame(() =>

@@ -135,6 +135,9 @@ it("keeps short descriptions intact and ends long previews on a sentence or word
   expect(cardDescription(intro)).toBe(intro);
   expect(cardDescription(intro + " " + "More details ".repeat(20))).toBe(intro);
   expect(cardDescription("Package ".repeat(30))).toMatch(/Package…$/);
+  expect(cardDescription("Meshes, surfaces, curves, and points", 27)).toBe(
+    "Meshes, surfaces, curves…",
+  );
 });
 
 it("preserves inline punctuation and separates blocks in card descriptions", () => {

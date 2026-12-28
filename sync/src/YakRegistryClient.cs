@@ -19,49 +19,62 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
 
     public async Task<IReadOnlyList<YakIndexEntry>> FetchIndex(CancellationToken cancel)
     {
-        var entries = await GetJson<IReadOnlyList<YakIndexEntry>>(
-            new(RegistryUri, "packages"),
-            cancel);
-        return ValidateIndex(entries);
+        var entries = await GetJson<YakIndexEntry[]>("packages", cancel);
+        if (entries.Length == 0)
+        {
+            throw new InvalidDataException("The Yak package index is empty.");
+        }
+
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            if (entry is null || entry.Authors is null || string.IsNullOrWhiteSpace(entry.Name) ||
+                entry.Name is "." or ".." || entry.Name.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.')) ||
+                string.IsNullOrWhiteSpace(entry.Version) || entry.UpdatedAt == default ||
+                entry.DownloadCount is < 0 or > MaxSafeInteger)
+            {
+                throw new InvalidDataException("The Yak package index contains an invalid entry.");
+            }
+
+            if (!names.Add(entry.Name))
+            {
+                throw new InvalidDataException(
+                    $"The Yak package index contains duplicate package '{entry.Name}'.");
+            }
+        }
+
+        return [.. entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
     public async Task<Package?> Inspect(YakIndexEntry entry, Package? previous, CancellationToken cancel)
     {
-        try
+        string name = Uri.EscapeDataString(entry.Name);
+        var history = await GetJson<YakRelease[]>($"versions/{name}", cancel);
+        var releases = PublishedReleases(entry, history);
+        if (releases.Length == 0)
         {
-            string name = Uri.EscapeDataString(entry.Name);
-            var history = await GetJson<YakRelease[]>(new(RegistryUri, $"versions/{name}"), cancel);
-            var releases = PublishedReleases(entry, history);
-            if (releases.Length == 0)
-            {
-                return null;
-            }
-
-            var owners = await GetJson<Owner[]>(new(RegistryUri, $"packages/{name}/owners"), cancel);
-            if (owners.Any(o => o is null || o.Id < 0 || string.IsNullOrWhiteSpace(o.Name)) ||
-                owners.DistinctBy(o => o.Id).Count() != owners.Length)
-            {
-                throw new RegistryValidationException("Yak returned an invalid package owner.");
-            }
-
-            var inspected = await InspectReleases(releases, previous, cancel);
-            var details = history.First(r => r.Version == releases[0].Version);
-            return new(entry.Name, entry.Version, entry.UpdatedAt.ToUniversalTime(), entry.Authors.Trim(),
-                [.. owners.Select(o => o with { Name = o.Name.Trim() }).OrderBy(o => o.Id)],
-                entry.DownloadCount, details.Description?.Trim() ?? string.Empty,
-                [.. (details.Keywords ?? []).Where(k => !string.IsNullOrWhiteSpace(k))
-                    .Select(k => k.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)
-                    .Order(StringComparer.OrdinalIgnoreCase)],
-                PackageStatus.Current, inspected,
-                WeeklyDownloads(history),
-                NormalizeWebUrl(details.IconUrl),
-                NormalizeWebUrl(details.HomepageUrl), details.License?.Trim());
+            return null;
         }
-        catch (Exception exception) when (IsExpectedFailure(exception, cancel))
+
+        var owners = await GetJson<Owner[]>($"packages/{name}/owners", cancel);
+        if (owners.Any(o => o is null || o.Id < 0 || string.IsNullOrWhiteSpace(o.Name)) ||
+            owners.DistinctBy(o => o.Id).Count() != owners.Length)
         {
-            throw new PackageInspectionException(
-                $"Could not inspect package '{entry.Name}' version '{entry.Version}'.", exception);
+            throw new InvalidDataException("Yak returned an invalid package owner.");
         }
+
+        var inspected = await InspectReleases(releases, previous, cancel);
+        var details = history.First(r => r.Version == releases[0].Version);
+        return new(entry.Name, entry.Version, entry.UpdatedAt.ToUniversalTime(), entry.Authors.Trim(),
+            [.. owners.Select(o => o with { Name = o.Name.Trim() }).OrderBy(o => o.Id)],
+            entry.DownloadCount, details.Description?.Trim() ?? string.Empty,
+            [.. (details.Keywords ?? []).Where(k => !string.IsNullOrWhiteSpace(k))
+                .Select(k => k.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)
+                .Order(StringComparer.OrdinalIgnoreCase)],
+            PackageStatus.Current, inspected,
+            WeeklyDownloads(history),
+            NormalizeWebUrl(details.IconUrl),
+            NormalizeWebUrl(details.HomepageUrl), details.License?.Trim());
     }
 
     private async Task<List<Release>> InspectReleases(Release[] releases, Package? previous, CancellationToken cancel)
@@ -119,12 +132,12 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
                 string.IsNullOrWhiteSpace(item.Version) || !versions.Add(item.Version) ||
                 item.CreatedAt == default || item.Distributions.Count == 0)
             {
-                throw new RegistryValidationException("Yak returned invalid release metadata.");
+                throw new InvalidDataException("Yak returned invalid release metadata.");
             }
         }
         if (!versions.Contains(entry.Version))
         {
-            throw new RegistryValidationException("The indexed version is missing from the release history.");
+            throw new InvalidDataException("The indexed version is missing from the release history.");
         }
 
         return [.. history.Select(ToRelease)
@@ -143,7 +156,7 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
             if (item is null || string.IsNullOrWhiteSpace(item.Filename) || !filenames.Add(item.Filename) ||
                 string.IsNullOrWhiteSpace(item.Platform) || string.IsNullOrWhiteSpace(item.RhinoVersion))
             {
-                throw new RegistryValidationException("Yak returned invalid distribution metadata.");
+                throw new InvalidDataException("Yak returned invalid distribution metadata.");
             }
 
             var rhino = CompatibilityParser.ParsePublishedRhinoVersion(item.RhinoVersion);
@@ -162,48 +175,21 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
         return new(release.Version, release.CreatedAt.ToUniversalTime(), release.Prerelease, files);
     }
 
-    private static IReadOnlyList<YakIndexEntry> ValidateIndex(IReadOnlyList<YakIndexEntry> entries)
-    {
-        if (entries.Count == 0)
-        {
-            throw new RegistryValidationException("The Yak package index is empty.");
-        }
-
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in entries)
-        {
-            if (entry is null || entry.Authors is null || string.IsNullOrWhiteSpace(entry.Name) ||
-                entry.Name is "." or ".." || entry.Name.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('-' or '_' or '.')) ||
-                string.IsNullOrWhiteSpace(entry.Version) || entry.UpdatedAt == default ||
-                entry.DownloadCount is < 0 or > MaxSafeInteger)
-            {
-                throw new RegistryValidationException("The Yak package index contains an invalid entry.");
-            }
-
-            if (!names.Add(entry.Name))
-            {
-                throw new RegistryValidationException(
-                    $"The Yak package index contains duplicate package '{entry.Name}'.");
-            }
-        }
-
-        return [.. entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)];
-    }
-
     private async Task<Distribution> InspectArchive(Distribution file, CancellationToken cancel)
     {
         try
         {
             if (!Uri.TryCreate(file.Url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
             {
-                throw new RegistryValidationException("A distribution URL must be absolute HTTPS.");
+                throw new InvalidDataException("A distribution URL must be absolute HTTPS.");
             }
 
             var (hosts, size) = await archives.Read(uri, cancel);
             return file with { Hosts = hosts, Size = file.Size ?? size };
         }
         catch (Exception exception) when (
-            exception is OutOfMemoryException || IsExpectedFailure(exception, cancel))
+            exception is InvalidDataException or HttpRequestException or IOException or OutOfMemoryException ||
+            exception is OperationCanceledException && !cancel.IsCancellationRequested)
         {
             Interlocked.Increment(ref failures);
             Console.Error.WriteLine($"Could not inspect {file.Filename.ReplaceLineEndings(" ")} " +
@@ -212,9 +198,9 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
         }
     }
 
-    private async Task<T> GetJson<T>(Uri uri, CancellationToken cancel) =>
-        await client.GetFromJsonAsync<T>(uri, YakJson, cancel) ??
-        throw new RegistryValidationException("Yak returned an empty JSON response.");
+    private async Task<T> GetJson<T>(string path, CancellationToken cancel) =>
+        await client.GetFromJsonAsync<T>(new Uri(RegistryUri, path), YakJson, cancel) ??
+        throw new InvalidDataException("Yak returned an empty JSON response.");
 
     private static string? NormalizeWebUrl(string? rawUrl)
     {
@@ -232,9 +218,4 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
             uri.Query[1..].Split('&').Any(pair => HttpUtility.UrlDecode(pair.Split('=', 2)[0]).ToLowerInvariant() is
                 "token" or "access_token" or "api_key" or "apikey" or "password" or
                 "sig" or "signature" or "x-amz-signature" or "x-goog-signature"));
-
-    private static bool IsExpectedFailure(Exception exception, CancellationToken cancel) =>
-        exception is RegistryValidationException or ArchiveLimitException or
-            HttpRequestException or IOException or InvalidDataException or JsonException ||
-        exception is OperationCanceledException && !cancel.IsCancellationRequested;
 }

@@ -107,7 +107,7 @@ public class ArchiveRefreshTests
         var handler = new YakHandler(second: second);
         using var http = new HttpClient(handler);
         Assert.That(async () => await new YakRegistryClient(http).Inspect(
-            TestData.Entry(name, version), null, default), Throws.TypeOf<PackageInspectionException>());
+            TestData.Entry(name, version), null, default), Throws.TypeOf<InvalidDataException>());
         Assert.That(handler.ArchiveRequests, Is.Zero);
     }
 

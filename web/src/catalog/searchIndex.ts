@@ -4,8 +4,8 @@ import {
   rhinoVersionValues,
   type Catalog,
   type Package,
-} from "./types";
-import { isPackageId, isWebUrl } from "./validation";
+} from "./types.ts";
+import { isPackageId, isWebUrl } from "./validation.ts";
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;

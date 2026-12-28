@@ -50,7 +50,7 @@ public class YakHandlerTests
     {
         using var client = IndexClient(HttpStatusCode.OK, names);
         Assert.That(async () => await new YakRegistryClient(client).FetchIndex(default),
-            Throws.TypeOf<RegistryValidationException>());
+            Throws.TypeOf<InvalidDataException>());
     }
 
     private static HttpClient IndexClient(HttpStatusCode status, params string[] names)

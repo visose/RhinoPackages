@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from "react";
 import { cardCompatibility, updatedAt } from "../catalog/compatibility";
 import type { CatalogResults } from "../catalog/filter";
-import type { Filters, Sort } from "../catalog/query";
+import type { ControlState, Filters, Sort } from "../catalog/query";
 import {
   cardDescription,
   packagePath,
@@ -16,14 +16,12 @@ import { CompatibilityIcon, Icon, PackageIcon } from "./Icons";
 export function PackageList({
   results,
   controls,
-  fetchedAt,
   onMore,
   onSearch,
   onReset,
 }: {
   results: CatalogResults;
-  controls: Filters & { search: string };
-  fetchedAt: string;
+  controls: ControlState;
   onMore?: () => void;
   onSearch: (search: string) => void;
   onReset: () => void;
@@ -75,7 +73,7 @@ export function PackageList({
             pkg={pkg}
             controls={filters}
             sort={results.sort}
-            fetchedAt={fetchedAt}
+            fetchedAt={results.fetchedAt}
           />
         ))}
       </ul>

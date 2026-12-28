@@ -6,9 +6,9 @@ import {
   updatedAt,
 } from "./compatibility";
 import { countPackages, selectPackages } from "./filter";
-import { defaultControls, parseControls } from "./query";
-import type { Compatibility } from "./types";
-import { packageFixture } from "../test/fixture";
+import { defaultControls, parseControls, type ControlState } from "./query";
+import type { Compatibility, Package } from "./types";
+import { catalogFixture, packageFixture } from "../test/fixture";
 
 describe("package search descriptions", () => {
   it("groups platforms only when their targeted and inferred versions agree", () => {
@@ -41,12 +41,15 @@ describe("package search descriptions", () => {
   });
 });
 
+function select(packages: Package[], controls: Partial<ControlState> = {}) {
+  return selectPackages(catalogFixture(packages), { ...defaultControls, ...controls });
+}
+
 describe("catalog filtering", () => {
   it("combines owner, search and compatibility filters", () => {
     const expected = packageFixture();
     const other = packageFixture({ id: "Other", owners: [{ id: 9, name: "Other" }] });
-    const results = selectPackages([other, expected], {
-      ...defaultControls,
+    const results = select([other, expected], {
       owner: 42,
       search: "geometry",
       platforms: ["windows"],
@@ -86,7 +89,7 @@ describe("catalog filtering", () => {
       ],
     });
     const controls = parseControls(new URLSearchParams("platform=macos&rhino=7&host=grasshopper"));
-    expect(selectPackages([pkg], controls).total).toBe(1);
+    expect(select([pkg], controls).total).toBe(1);
     const card = cardCompatibility(pkg, controls);
     expect(card.versions).toEqual(["1.0"]);
     expect(card.prerelease).toBe(false);
@@ -98,7 +101,7 @@ describe("catalog filtering", () => {
       "rhino",
       "grasshopper",
     ]);
-    expect(selectPackages([pkg], { ...controls, platforms: ["windows"] }).total).toBe(0);
+    expect(select([pkg], { ...controls, platforms: ["windows"] }).total).toBe(0);
   });
 
   it("keeps the selected platform when showing icons for other Rhino versions", () => {
@@ -143,9 +146,9 @@ describe("catalog filtering", () => {
     expect(targeted.versions).toEqual(["3-beta"]);
     expect(updatedAt(pkg, { ...win, targeted: true })).toBe(300);
     expect(targeted.options.find((o) => o.value === 9)?.inferred).toBe(false);
-    expect(selectPackages([pkg], { ...win, targeted: true, stable: true }).total).toBe(0);
-    expect(selectPackages([pkg], { ...mac, targeted: true }).total).toBe(0);
-    expect(selectPackages([pkg], { ...win, hosts: ["grasshopper"] }).total).toBe(0);
+    expect(select([pkg], { ...win, targeted: true, stable: true }).total).toBe(0);
+    expect(select([pkg], { ...mac, targeted: true }).total).toBe(0);
+    expect(select([pkg], { ...win, hosts: ["grasshopper"] }).total).toBe(0);
     const stable = cardCompatibility(pkg, { ...win, stable: true });
     expect(stable.options.find((o) => o.value === 9)?.inferred).toBe(true);
   });
@@ -176,9 +179,7 @@ describe("catalog filtering", () => {
       packageFixture({ id: "C", downloads: 2000, weekly: 0 }),
       packageFixture({ id: "D", weekly: 1 }),
     ];
-    expect(
-      selectPackages(pkgs, { ...defaultControls, sort: "weekly" }).packages.map((p) => p.id),
-    ).toEqual(["D", "C", "A", "B", "Newbie"]);
+    expect(select(pkgs).packages.map((p) => p.id)).toEqual(["D", "C", "A", "B", "Newbie"]);
   });
 
   it("preserves platform and Rhino version relationships", () => {
@@ -219,10 +220,7 @@ describe("catalog filtering", () => {
       packageFixture({ id: "First", downloads: 1 }),
       packageFixture({ id: "Second", downloads: 2 }),
     ];
-    expect(selectPackages(packages, defaultControls).packages.map((pkg) => pkg.id)).toEqual([
-      "Second",
-      "First",
-    ]);
+    expect(select(packages).packages.map((pkg) => pkg.id)).toEqual(["Second", "First"]);
   });
 
   it("ranks name matches ahead of more popular mentions, ignoring separators", () => {
@@ -232,21 +230,18 @@ describe("catalog filtering", () => {
       packageFixture({ id: "OpenNest", downloads: 1 }),
     ];
     const controls = parseControls(new URLSearchParams("search=open+nest"));
-    expect(selectPackages(packages, controls).packages.map((pkg) => pkg.id)).toEqual([
+    expect(select(packages, controls).packages.map((pkg) => pkg.id)).toEqual([
       "OpenNest",
       "Open-Nest.Tools",
       "Tools",
     ]);
-    expect(selectPackages(packages, { ...controls, sort: "downloads" }).packages[0]?.id).toBe(
-      "Tools",
-    );
+    expect(select(packages, { ...controls, sort: "downloads" }).packages[0]?.id).toBe("Tools");
   });
 
   it("matches terms across publishers and keywords and clamps a stale page", () => {
     const pkg = packageFixture();
     const preview = packageFixture({ id: "Preview", prerelease: true });
-    const results = selectPackages([pkg, preview], {
-      ...defaultControls,
+    const results = select([pkg, preview], {
       search: "publisher  GEOMETRY",
       stable: true,
       page: 15,
@@ -262,7 +257,7 @@ describe("catalog filtering", () => {
       packageFixture({ id: "UR-Tools", downloads: 10 }),
       packageFixture({ id: "UR", downloads: 1 }),
     ];
-    const results = selectPackages(packages, { ...defaultControls, search: "ur" });
+    const results = select(packages, { search: "ur" });
     expect(results.packages.map((pkg) => pkg.id)).toEqual(["UR", "UR-Tools", "Robots", "Urbano"]);
   });
 
@@ -271,7 +266,7 @@ describe("catalog filtering", () => {
     const incidental = packageFixture({ id: "WebTool", keywords: ["endpoint", "cloud"] });
     const packages = [incidental, tagged];
     for (const search of ["point cloud", "pointcloud", "point_cloud", "point.cloud"]) {
-      expect(selectPackages(packages, { ...defaultControls, search }).packages[0]).toBe(tagged);
+      expect(select(packages, { search }).packages[0]).toBe(tagged);
       expect(countPackages(packages, { ...defaultControls, search: "krill " + search })).toBe(1);
     }
     const other = packageFixture({ description: "Rhino inside a workflow" });
@@ -285,30 +280,28 @@ describe("catalog filtering", () => {
       description: "Façades",
     });
     const search = "APELLANIZ Omer facades";
-    expect(selectPackages([pkg], { ...defaultControls, search }).packages).toEqual([pkg]);
+    expect(select([pkg], { search }).packages).toEqual([pkg]);
     expect(pkg.owners[0]?.name).toBe("Diego Apellániz");
   });
 
   it("suggests a single edit to an eligible package name only on empty searches", () => {
     const robots = packageFixture({ id: "Robots" });
     for (const search of ["robts", "robotos", "robats", "robtos"]) {
-      const results = selectPackages([robots], { ...defaultControls, search });
+      const results = select([robots], { search });
       expect(results.total).toBe(0);
       expect(results.suggestion).toBe("Robots");
     }
     const controls = { ...defaultControls, search: "robts" };
     const match = packageFixture({ description: "Mentions robts" });
-    expect(selectPackages([robots, match], controls).suggestion).toBeUndefined();
-    expect(selectPackages([robots], { ...controls, owner: 9 }).suggestion).toBeUndefined();
-    expect(selectPackages([robots], { ...controls, search: "rabtz" }).suggestion).toBeUndefined();
+    expect(select([robots, match], controls).suggestion).toBeUndefined();
+    expect(select([robots], { ...controls, owner: 9 }).suggestion).toBeUndefined();
+    expect(select([robots], { ...controls, search: "rabtz" }).suggestion).toBeUndefined();
   });
 
   it("uses the displayed release date for latest release order", () => {
     const older = packageFixture({ id: "Older" });
     const latest = packageFixture({ id: "Latest", releasedAt: Date.parse("2026-09-01T00:00:00Z") });
-    expect(
-      selectPackages([older, latest], { ...defaultControls, sort: "updated" }).packages,
-    ).toEqual([latest, older]);
+    expect(select([older, latest], { sort: "updated" }).packages).toEqual([latest, older]);
   });
 
   it("sorts by the matching release, not a newer build for a different setup", () => {
@@ -325,16 +318,16 @@ describe("catalog filtering", () => {
     const packages = [multi, other];
     const controls = parseControls(new URLSearchParams("sort=updated&rhino=8"));
     expect(updatedAt(multi, controls)).toBe(100);
-    expect(selectPackages(packages, controls).packages).toEqual([other, multi]);
-    expect(selectPackages(packages, { ...controls, rhinoVersions: [] }).packages).toEqual(packages);
+    expect(select(packages, controls).packages).toEqual([other, multi]);
+    expect(select(packages, { ...controls, rhinoVersions: [] }).packages).toEqual(packages);
   });
 
   it("previews every match across pages and uses fresh text after a catalog refresh", () => {
     const packages = Array.from({ length: 31 }, (_, id) => packageFixture({ id: "Tool" + id }));
     const controls = { ...defaultControls, search: "geometry", page: 1 };
     expect(countPackages(packages, controls)).toBe(31);
-    expect(selectPackages(packages, { ...controls, page: 0 }).packages).toHaveLength(30);
-    expect(selectPackages(packages, controls).packages).toHaveLength(31);
+    expect(select(packages, { ...controls, page: 0 }).packages).toHaveLength(30);
+    expect(select(packages, controls).packages).toHaveLength(31);
     const refreshed = packages.map((pkg) => ({ ...pkg, keywords: [] }));
     expect(countPackages(refreshed, controls)).toBe(0);
   });

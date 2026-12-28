@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace RhinoPackages.Sync;
 
 public class CatalogSyncService(IYakRegistry registry)
@@ -9,7 +11,7 @@ public class CatalogSyncService(IYakRegistry registry)
         var entries = await registry.FetchIndex(cancel);
         if (prior is not null && entries.Count < prior.SourceCount * MinimumCoverage)
         {
-            throw new RegistryValidationException(
+            throw new InvalidDataException(
                 $"Registry fell from {prior.SourceCount} to {entries.Count} entries. Review before rebuilding.");
         }
 
@@ -23,15 +25,16 @@ public class CatalogSyncService(IYakRegistry registry)
             async (index, token) =>
             {
                 var entry = entries[index];
-                previous.TryGetValue(entry.Name, out var old);
+                var old = previous.GetValueOrDefault(entry.Name);
                 try
                 {
                     results[index] = await registry.Inspect(entry, old, token);
                 }
-                catch (PackageInspectionException exception)
+                catch (Exception exception) when (
+                    exception is HttpRequestException or IOException or InvalidDataException or JsonException ||
+                    exception is OperationCanceledException && !token.IsCancellationRequested)
                 {
-                    Console.Error.WriteLine(
-                        $"Could not refresh {entry.Name}: {exception.GetBaseException().GetType().Name}");
+                    Console.Error.WriteLine($"Could not refresh {entry.Name}: {exception.GetType().Name}");
                     if (old is not null)
                     {
                         results[index] = old with
@@ -50,7 +53,7 @@ public class CatalogSyncService(IYakRegistry registry)
         int current = packages.Length - stale;
         if (current == 0 || current < entries.Count * MinimumCoverage)
         {
-            throw new RegistryValidationException(
+            throw new InvalidDataException(
                 $"Only {current}/{entries.Count} packages refreshed successfully. Review synchronization logs.");
         }
 

@@ -4,7 +4,7 @@ import Gallery from "../components/Gallery";
 import { index } from "../data";
 import { selectPackages } from "../catalog/filter";
 import { defaultControls } from "../catalog/query";
-const first = selectPackages(index.packages, defaultControls, index.weekly);
+const first = selectPackages(index, defaultControls);
 const website = {
   "@context": "https://schema.org",
   "@type": "WebSite",
@@ -50,5 +50,5 @@ const website = {
       .
     </p>
   </noscript>
-  <Gallery client:load first={first} weekly={index.weekly} fetchedAt={index.fetchedAt} />
+  <Gallery client:load first={first} />
 </Layout>

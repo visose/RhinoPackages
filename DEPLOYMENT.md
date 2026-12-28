@@ -8,7 +8,14 @@ syncs with Yak, builds the site and verifies the catalog after upload.
 ## Production
 
 - Resource group, Static Web App (Free) and Container Apps job: `rhinopackages`.
-  Both domains serve the same site. The canonical host is `www.rhinopackages.com`.
+- Keep both custom domains bound. In the Static Web App’s **Custom domains**, select
+  `www.rhinopackages.com` → [Set default](https://learn.microsoft.com/azure/static-web-apps/custom-domain-default).
+  This is a one-time, live change. Verify that the following returns a redirect to the
+  same path and query on `www`, then a 200 there. Use **Unset default** to revert.
+
+  ```powershell
+  curl.exe -sSIL 'https://rhinopackages.com/packages/Robots/?from=check' | Select-String '^(HTTP/|location:)'
+  ```
 - Job: `rhinopackages-env` in UK South, Consumption, `0 */2 * * *`, `--publish`,
   one replica, 1 vCPU, 2 GiB, one-hour timeout, no retries or persistent storage.
 - GitHub: public `ghcr.io/visose/rhinopackages` image, OIDC restricted to `master`,
@@ -17,6 +24,13 @@ syncs with Yak, builds the site and verifies the catalog after upload.
 - Job environment: `SWA_CLI_DEPLOYMENT_TOKEN` references the `deploy` secret.
   `GA4_MEASUREMENT_ID` is the **Rhino Packages** web stream ID, not the legacy property.
   Never print the deployment token or store it in the repo.
+- For [IndexNow](https://www.indexnow.org/documentation), generate one random GUID without
+  hyphens and bind it as job secret `indexnow` → `INDEXNOW_KEY`. Keep it stable. Only
+  `--publish` writes the public ownership file. With no key, notifications are disabled.
+  After verifying the upload, the job submits the sitemap URLs on first use, then only
+  added, changed or removed package URLs. Counts alone don’t trigger submissions.
+  Check the first run for HTTP 200 or 202 (receipt, not indexing). A notification failure
+  logs a warning without rolling back the site; missed URLs remain discoverable via the sitemap.
 - Azure Monitor: `rhinopackages-refresh-failed` notifies `rhinopackages-email` when the
   maximum `Executions` with `state = Failed` exceeds zero over five minutes, checked every
   minute. Verify new email receivers. This catches failed runs, not missed schedules.

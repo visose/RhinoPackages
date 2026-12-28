@@ -15,7 +15,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build --silent && node scripts/verify.mjs",
+    "build": "astro build --silent && node scripts/verify.ts",
     "preview": "astro preview",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

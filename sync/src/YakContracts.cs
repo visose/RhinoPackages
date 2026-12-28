@@ -7,11 +7,6 @@ public interface IYakRegistry
     Task<Package?> Inspect(YakIndexEntry entry, Package? previous, CancellationToken cancel);
 }
 
-public class RegistryValidationException(string message) : Exception(message);
-
-public class PackageInspectionException(string message, Exception? inner = null) :
-    Exception(message, inner);
-
 public record YakIndexEntry(
     string Authors,
     long DownloadCount,

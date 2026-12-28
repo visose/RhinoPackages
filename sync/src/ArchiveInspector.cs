@@ -3,7 +3,7 @@ using System.Net;
 
 namespace RhinoPackages.Sync;
 
-public class ArchiveLimitException(string message) : Exception(message);
+internal class ArchiveLimitException(string message) : IOException(message);
 
 internal class ArchiveInspector(HttpClient client)
 {

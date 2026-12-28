@@ -5,8 +5,8 @@ import {
   rhinoVersionValues,
   type Compatibility,
   type Package,
-} from "./types";
-import { isPackageId, isWebUrl } from "./validation";
+} from "./types.ts";
+import { isPackageId, isWebUrl } from "./validation.ts";
 
 const integer = z.int().nonnegative();
 const timestamp = z.iso.datetime({ offset: true });

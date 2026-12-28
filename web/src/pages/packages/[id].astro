@@ -9,11 +9,13 @@ import {
   publisherPath,
   installUrl,
   badgePath,
+  cardDescription,
   formatDate,
   relativeDate,
 } from "../../catalog/format";
 import { buildSummary, supportsOption } from "../../catalog/compatibility";
 import { distinctOwnerLabels } from "../../catalog/publishers";
+import { guides } from "../../guides";
 
 export function getStaticPaths() {
   return entries.map((entry) => ({ params: { id: entry.pkg.id }, props: entry }));
@@ -21,6 +23,7 @@ export function getStaticPaths() {
 type Props = (typeof entries)[number];
 const { pkg, summary, about } = Astro.props;
 const { id, owners, authors, keywords, homepageUrl, license, downloads, weekly } = pkg;
+const guide = guides.find((g) => g.packages?.includes(id));
 const shownKeywords = keywords.length > 8 ? keywords.slice(0, 6) : keywords;
 const moreKeywords = keywords.slice(shownKeywords.length);
 const credited = authors && !owners.some((o) => o.name.toLowerCase() === authors.toLowerCase());
@@ -28,12 +31,18 @@ const types = [];
 if (supportsOption(summary.compatibility, "rhino")) types.push("Rhino");
 if (supportsOption(summary.compatibility, "grasshopper")) types.push("Grasshopper");
 const type = types.length ? types.join(" & ") + " plugin" : undefined;
-const target = types.length ? types.join(" and ") : "Rhino";
 const { systems, text } = buildSummary(summary.compatibility);
-const title = id + " – " + (type ?? "Downloads and compatibility") + " | Rhino Packages";
-const description = text
-  ? "Download " + id + " for " + target + ". " + text
-  : id + " releases and installation instructions. Check the publisher’s requirements.";
+const title =
+  id + " – " + (type ? type + " downloads" : "Downloads and compatibility") + " | Rhino Packages";
+const intro = cardDescription(summary.description, 115);
+const startsWithName =
+  intro.slice(0, id.length).toLowerCase() === id.toLowerCase() &&
+  !/\w/.test(intro.charAt(id.length));
+const lead = startsWithName ? id + intro.slice(id.length) : id + ": " + intro;
+const sentence = intro
+  ? lead.replace(/[,;:]$/, "").replace(/([^.!?…。！？])$/, "$1.")
+  : id + " downloads and installation instructions.";
+const description = sentence + " " + (text || "Check the publisher’s compatibility requirements.");
 const suggestions = [
   {
     title: "More from this publisher",
@@ -43,10 +52,7 @@ const suggestions = [
   {
     title: "Related packages",
     icon: "packages",
-    items: relatedPackages(summary).map(([pkg, tags]) => ({
-      pkg,
-      subtitle: tags.slice(0, 3).join(" · "),
-    })),
+    items: relatedPackages(summary, guide?.packages),
   },
 ] as const;
 const badge = badgePath(id);
@@ -153,6 +159,11 @@ const structured = {
         ) : (
           about && <div class="description mt-5" set:html={about} />
         )}
+        {guide && (
+          <a class="icon-link mt-4" href={guide.url}>
+            <Icon name="book" /> {guide.title}
+          </a>
+        )}
         {keywords.length > 0 && (
           <ul class="keywords mt-5 flex flex-wrap items-center gap-2" aria-label="Keywords">
             {shownKeywords.map((k) => (
@@ -226,6 +237,16 @@ const structured = {
             </div>
           )}
         </dl>
+        <p class="note border-line mt-5 flex flex-wrap items-center gap-x-2 border-t pt-4">
+          Need a custom plugin?
+          <a
+            class="icon-link min-h-8"
+            href="https://visose.com/contact?area=CAD%20plugin%20or%20integration"
+            data-visose="package"
+          >
+            Talk to visose <Icon name="external" className="size-3.5" />
+          </a>
+        </p>
       </div>
     </div>
     <Downloads pkg={pkg} />
@@ -273,14 +294,4 @@ const structured = {
       >{markdown}</textarea>
     </details>
   </article>
-  <p class="note mt-7 text-center text-balance">
-    Need a custom plugin?{" "}
-    <a
-      class="icon-link min-h-8"
-      href="https://visose.com/contact?area=CAD%20plugin%20or%20integration"
-      data-visose="package"
-    >
-      Talk to visose <Icon name="external" className="size-3.5" />
-    </a>
-  </p>
 </Layout>

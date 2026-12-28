@@ -1,12 +1,11 @@
 import { packageMatchesCompatibility, updatedAt } from "./compatibility";
-import type { Package } from "./types";
+import type { Catalog, Package } from "./types";
 import { sortFor, type ControlState, type Sort } from "./query";
 
 export const pageSize = 30;
 
-export interface CatalogResults {
+export interface CatalogResults extends Catalog {
   sort: Sort;
-  packages: Package[];
   total: number;
   page: number;
   suggestion?: string;
@@ -54,7 +53,7 @@ function order(pkg: Package, sort: Sort, controls: ControlState) {
   }
 }
 
-export function rankPackages(packages: readonly Package[], controls: ControlState, weekly = false) {
+export function rankPackages({ packages, weekly }: Catalog, controls: ControlState) {
   const sort = sortFor(controls, weekly);
   const selected = matchingPackages(packages, controls);
   selected.sort((a, b) => {
@@ -65,24 +64,21 @@ export function rankPackages(packages: readonly Package[], controls: ControlStat
       a.pkg.id.localeCompare(b.pkg.id, "en")
     );
   });
-  return { sort, selected };
+  return { sort, matches: selected.map(({ pkg }) => pkg) };
 }
 
-export function selectPackages(
-  packages: readonly Package[],
-  controls: ControlState,
-  weekly = false,
-): CatalogResults {
-  const { sort, selected } = rankPackages(packages, controls, weekly);
-  const total = selected.length;
-  const pageCount = Math.ceil(total / pageSize);
-  const page = Math.min(controls.page, Math.max(0, pageCount - 1));
+export function selectPackages(catalog: Catalog, controls: ControlState): CatalogResults {
+  const { sort, matches } = rankPackages(catalog, controls);
+  const total = matches.length;
+  const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+  const page = Math.min(controls.page, lastPage);
   return {
+    ...catalog,
     sort,
-    packages: selected.slice(0, (page + 1) * pageSize).map((item) => item.pkg),
+    packages: matches.slice(0, (page + 1) * pageSize),
     total,
     page,
-    suggestion: total === 0 ? suggestPackage(packages, controls) : undefined,
+    suggestion: total === 0 ? suggestPackage(catalog.packages, controls) : undefined,
   };
 }
 

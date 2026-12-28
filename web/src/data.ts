@@ -24,10 +24,18 @@ function append<K, V>(groups: Map<K, V[]>, key: K, value: V) {
   else groups.set(key, [value]);
 }
 
+function topics(pkg: Package) {
+  const words = pkg.id
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .match(/[a-z]{4,}/g);
+  return new Set([...pkg.keywords.map((k) => k.toLowerCase()), ...(words ?? [])]);
+}
+
 export const publishers = publisherIndex(packages);
-const byKeyword = new Map<string, Package[]>();
+const byTopic = new Map<string, Package[]>();
 for (const pkg of packages) {
-  for (const keyword of pkg.keywords) append(byKeyword, keyword.toLowerCase(), pkg);
+  for (const term of topics(pkg)) append(byTopic, term, pkg);
 }
 
 export function moreFromPublisher(pkg: Package) {
@@ -38,19 +46,25 @@ export function moreFromPublisher(pkg: Package) {
   return [...others].sort((a, b) => b.downloads - a.downloads).slice(0, 4);
 }
 
-export function relatedPackages(pkg: Package) {
+export function relatedPackages(pkg: Package, compared?: string[]) {
+  if (compared) {
+    return packages
+      .filter((other) => other.id !== pkg.id && compared.includes(other.id))
+      .map((pkg) => ({ pkg, subtitle: undefined }));
+  }
   const shared = new Map<Package, string[]>();
-  for (const keyword of pkg.keywords) {
-    const group = byKeyword.get(keyword.toLowerCase());
+  for (const topic of topics(pkg)) {
+    const group = byTopic.get(topic);
     if (!group || group.length > 20) continue;
     for (const other of group) {
       if (other.id === pkg.id || other.owners.some((o) => pkg.owners.some((p) => p.id === o.id)))
         continue;
-      append(shared, other, keyword);
+      append(shared, other, topic);
     }
   }
   return [...shared]
-    .filter(([, tags]) => tags.length >= 3)
+    .filter(([, tags]) => tags.length >= 2)
     .sort(([a, x], [b, y]) => y.length - x.length || b.downloads - a.downloads)
-    .slice(0, 3);
+    .slice(0, 3)
+    .map(([pkg, tags]) => ({ pkg, subtitle: tags.slice(0, 3).join(" · ") }));
 }

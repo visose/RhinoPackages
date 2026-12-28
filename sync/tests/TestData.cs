@@ -19,21 +19,16 @@ internal static class TestData
 
 internal class FakeRegistry(IReadOnlyList<YakIndexEntry> entries) : IYakRegistry
 {
-    public HashSet<string> Failures { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public Exception? UnexpectedFailure { get; init; }
+    public Dictionary<string, Exception> Failures { get; } = [];
 
     public Task<IReadOnlyList<YakIndexEntry>> FetchIndex(CancellationToken cancel) =>
         Task.FromResult(entries);
 
     public Task<Package?> Inspect(YakIndexEntry entry, Package? previous, CancellationToken cancel)
     {
-        if (UnexpectedFailure is not null)
+        if (Failures.TryGetValue(entry.Name, out var failure))
         {
-            throw UnexpectedFailure;
-        }
-        if (Failures.Contains(entry.Name))
-        {
-            throw new PackageInspectionException("fixture failure");
+            throw failure;
         }
         return Task.FromResult<Package?>(entry.Name == "Unsupported"
             ? null

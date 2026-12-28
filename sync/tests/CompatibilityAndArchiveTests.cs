@@ -39,7 +39,7 @@ public class CompatibilityAndArchiveTests
     public void MalformedTargetsAreNotTreatedAsUnsupportedOrUniversal(string target)
     {
         Assert.That(() => CompatibilityParser.ParsePublishedRhinoVersion(target),
-            Throws.TypeOf<RegistryValidationException>());
+            Throws.TypeOf<InvalidDataException>());
     }
 
     [TestCase("readme.txt", "unknown")]

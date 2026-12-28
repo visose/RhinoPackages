@@ -15,7 +15,7 @@ internal static partial class CompatibilityParser
         var match = RhinoVersionPattern().Match(value);
         if (!match.Success || !int.TryParse(match.Groups["major"].Value, out int major))
         {
-            throw new RegistryValidationException("Invalid Rhino version.");
+            throw new InvalidDataException("Invalid Rhino version.");
         }
         if (major is < 1 or > 9)
         {
@@ -26,7 +26,7 @@ internal static partial class CompatibilityParser
         if (match.Groups["minor"].Success)
         {
             minor = int.TryParse(match.Groups["minor"].Value, out int number)
-                ? number : throw new RegistryValidationException("Invalid Rhino service release.");
+                ? number : throw new InvalidDataException("Invalid Rhino service release.");
         }
         return new(value, major, minor);
     }

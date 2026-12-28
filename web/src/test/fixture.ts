@@ -27,7 +27,7 @@ export function packageFixture(overrides: Partial<Package> = {}): Package {
 
 export function catalogFixture(packages = [packageFixture()]): Catalog {
   return {
-    weekly: false,
+    weekly: packages.some((pkg) => pkg.weekly !== undefined),
     fetchedAt: "2026-08-13T07:59:00Z",
     packages,
   };

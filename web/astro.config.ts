@@ -1,13 +1,14 @@
 import { defineConfig, fontProviders } from "astro/config";
 import react from "@astrojs/react";
 import tailwind from "@tailwindcss/vite";
+import { site } from "./src/links";
 
 const measurementId = process.env.GA4_MEASUREMENT_ID;
 if (measurementId && !/^G-[A-Z0-9]+$/.test(measurementId))
   throw new Error("Expected a GA4 measurement ID starting with G-.");
 
 export default defineConfig({
-  site: "https://www.rhinopackages.com",
+  site,
   trailingSlash: "always",
   outDir: "../artifacts/web",
   cacheDir: "../artifacts/cache/astro",

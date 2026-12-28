@@ -12,7 +12,7 @@ public class ReconciliationTests
 
         var smaller = new FakeRegistry([TestData.Entry("A")]);
         Assert.That(async () => await new CatalogSyncService(smaller).Run(prior),
-            Throws.TypeOf<RegistryValidationException>());
+            Throws.TypeOf<InvalidDataException>());
     }
 
     [Test]
@@ -24,7 +24,8 @@ public class ReconciliationTests
             TestData.Entry("New"),
             .. Enumerable.Range(1, 8).Select(i => TestData.Entry($"Good{i}"))
         ]);
-        registry.Failures.UnionWith(["Existing", "New"]);
+        registry.Failures["Existing"] = new InvalidDataException();
+        registry.Failures["New"] = new HttpRequestException();
         var result = await new CatalogSyncService(registry).Run(prior);
 
         Assert.That(result.Packages, Has.Count.EqualTo(9));
@@ -39,10 +40,8 @@ public class ReconciliationTests
     [Test]
     public void UnexpectedInspectionFailureAbortsTheRun()
     {
-        var registry = new FakeRegistry([TestData.Entry("Alpha")])
-        {
-            UnexpectedFailure = new InvalidOperationException("programmer defect")
-        };
+        var registry = new FakeRegistry([TestData.Entry("Alpha")]);
+        registry.Failures["Alpha"] = new InvalidOperationException("programmer defect");
         Assert.That(async () => await new CatalogSyncService(registry).Run(null),
             Throws.TypeOf<InvalidOperationException>());
     }
@@ -62,9 +61,9 @@ public class ReconciliationTests
     {
         var prior = TestData.Catalog([.. "ABCD".Select(c => TestData.Package(c.ToString()))]);
         var registry = new FakeRegistry([.. "ABCD".Select(c => TestData.Entry(c.ToString()))]);
-        registry.Failures.Add("B");
+        registry.Failures["B"] = new TaskCanceledException("request timed out");
         Assert.That(async () => await new CatalogSyncService(registry).Run(prior),
-            Throws.TypeOf<RegistryValidationException>());
+            Throws.TypeOf<InvalidDataException>());
     }
 
     [Test]
