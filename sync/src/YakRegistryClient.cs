@@ -46,7 +46,8 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
         return [.. entries.OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)];
     }
 
-    public async Task<Package?> Inspect(YakIndexEntry entry, Package? previous, CancellationToken cancel)
+    public async Task<Package?> Inspect(YakIndexEntry entry, IReadOnlyList<Release>? previous = null,
+        IReadOnlyList<Owner>? owners = null, CancellationToken cancel = default)
     {
         string name = Uri.EscapeDataString(entry.Name);
         var history = await GetJson<YakRelease[]>($"versions/{name}", cancel);
@@ -56,17 +57,10 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
             return null;
         }
 
-        var owners = await GetJson<Owner[]>($"packages/{name}/owners", cancel);
-        if (owners.Any(o => o is null || o.Id < 0 || string.IsNullOrWhiteSpace(o.Name)) ||
-            owners.DistinctBy(o => o.Id).Count() != owners.Length)
-        {
-            throw new InvalidDataException("Yak returned an invalid package owner.");
-        }
-
+        owners ??= await FetchOwners(name, cancel);
         var inspected = await InspectReleases(releases, previous, cancel);
         var details = history.First(r => r.Version == releases[0].Version);
-        return new(entry.Name, entry.Version, entry.UpdatedAt.ToUniversalTime(), entry.Authors.Trim(),
-            [.. owners.Select(o => o with { Name = o.Name.Trim() }).OrderBy(o => o.Id)],
+        return new(entry.Name, entry.Version, entry.UpdatedAt.ToUniversalTime(), entry.Authors.Trim(), owners,
             entry.DownloadCount, details.Description?.Trim() ?? string.Empty,
             [.. (details.Keywords ?? []).Where(k => !string.IsNullOrWhiteSpace(k))
                 .Select(k => k.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)
@@ -77,10 +71,21 @@ public class YakRegistryClient(HttpClient client) : IYakRegistry
             NormalizeWebUrl(details.HomepageUrl), details.License?.Trim());
     }
 
-    private async Task<List<Release>> InspectReleases(Release[] releases, Package? previous, CancellationToken cancel)
+    private async Task<Owner[]> FetchOwners(string name, CancellationToken cancel)
+    {
+        var owners = await GetJson<Owner[]>($"packages/{name}/owners", cancel);
+        if (owners.Any(o => o is null || o.Id < 0 || string.IsNullOrWhiteSpace(o.Name)) ||
+            owners.DistinctBy(o => o.Id).Count() != owners.Length)
+        {
+            throw new InvalidDataException("Yak returned an invalid package owner.");
+        }
+        return [.. owners.Select(o => o with { Name = o.Name.Trim() }).OrderBy(o => o.Id)];
+    }
+
+    private async Task<List<Release>> InspectReleases(Release[] releases, IReadOnlyList<Release>? previous, CancellationToken cancel)
     {
         var targets = CompatibilityParser.Recommend(releases);
-        var prior = previous?.Releases.ToDictionary(r => r.Version);
+        var prior = previous?.ToDictionary(r => r.Version);
         var inspected = new List<Release>(releases.Length);
         foreach (var release in releases)
         {

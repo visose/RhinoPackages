@@ -1,3 +1,5 @@
+import type { Package } from "./types.ts";
+
 export function packageCount(total: number) {
   return total.toLocaleString("en-US") + (total === 1 ? " package" : " packages");
 }
@@ -21,8 +23,24 @@ export function publisherPath(id: number) {
   return "/publishers/" + id + "/";
 }
 
-export function badgePath(id: string) {
-  return "/badges/" + encodeURIComponent(id) + ".svg";
+export function packageBadges({ id, downloads, version, prerelease }: Package) {
+  const count = downloads.toLocaleString("en-US");
+  const label = prerelease ? "pre-release" : "version";
+  return [
+    { path: id, kind: "downloads", label: "downloads", value: count, title: count + " downloads" },
+    {
+      path: "version/" + id,
+      kind: "version",
+      label,
+      // Keep the full version in the accessible title, even for long build hashes.
+      value: version.replace(/\+([a-f\d]{7})[a-f\d]{9,}$/i, "+$1…"),
+      title: label + " " + version,
+    },
+  ];
+}
+
+export function escapeXml(text: string) {
+  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
 const dateFormat = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });

@@ -102,7 +102,7 @@ export function savedFilters({ platforms, rhinoVersions, targeted }: Compatibili
   return queryParams({ ...defaultControls, platforms, rhinoVersions, targeted });
 }
 
-const controlKeys = [
+export const controlKeys = [
   "owner",
   "search",
   "platform",

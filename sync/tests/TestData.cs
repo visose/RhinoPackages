@@ -24,7 +24,8 @@ internal class FakeRegistry(IReadOnlyList<YakIndexEntry> entries) : IYakRegistry
     public Task<IReadOnlyList<YakIndexEntry>> FetchIndex(CancellationToken cancel) =>
         Task.FromResult(entries);
 
-    public Task<Package?> Inspect(YakIndexEntry entry, Package? previous, CancellationToken cancel)
+    public Task<Package?> Inspect(YakIndexEntry entry, IReadOnlyList<Release>? previous,
+        IReadOnlyList<Owner>? owners, CancellationToken cancel)
     {
         if (Failures.TryGetValue(entry.Name, out var failure))
         {
@@ -32,6 +33,6 @@ internal class FakeRegistry(IReadOnlyList<YakIndexEntry> entries) : IYakRegistry
         }
         return Task.FromResult<Package?>(entry.Name == "Unsupported"
             ? null
-            : TestData.Package(entry.Name) with { Downloads = entry.DownloadCount });
+            : TestData.Package(entry.Name) with { Downloads = entry.DownloadCount, Owners = owners ?? [] });
     }
 }

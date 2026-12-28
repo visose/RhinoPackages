@@ -3,7 +3,7 @@ import Layout from "../layouts/Layout.astro";
 import Gallery from "../components/Gallery";
 import { index } from "../data";
 import { selectPackages } from "../catalog/filter";
-import { defaultControls } from "../catalog/query";
+import { controlKeys, defaultControls } from "../catalog/query";
 const first = selectPackages(index, defaultControls);
 const website = {
   "@context": "https://schema.org",
@@ -26,9 +26,13 @@ const website = {
       media="(scripting:enabled)"
       crossorigin="anonymous"
     />
-    <script is:inline>
+    <script define:vars={{ controlKeys }}>
+      const query = new URLSearchParams(location.search);
       try {
-        if (location.search || localStorage.getItem("rhino-filters")) {
+        if (
+          controlKeys.some((key) => query.has(key)) ||
+          (history.state === null && localStorage.getItem("rhino-filters"))
+        ) {
           const root = document.documentElement;
           root.dataset.restoring = "pending";
           // Restore the static list only if the gallery script never starts.

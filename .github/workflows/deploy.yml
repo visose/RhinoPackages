@@ -49,6 +49,19 @@ jobs:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - name: Set image for the next scheduled run
+      - name: Update the job and refresh when safe
         if: env.GROUP != ''
-        run: az containerapp job update -g "$GROUP" -n rhinopackages --image "$DIGEST" -o none
+        shell: bash
+        run: |
+          job=(-g "$GROUP" -n rhinopackages)
+          config=$(az containerapp job update "${job[@]}" --image "$DIGEST" --query properties.configuration -o json)
+          # Leave five minutes for the timer to appear and for startup beyond the one-hour timeout.
+          minute=$(( $(date +%s) / 60 % 120 ))
+          if (( minute >= 5 && minute < 55 )) &&
+            jq -e '.scheduleTriggerConfig.cronExpression == "0 */2 * * *" and .replicaTimeout == 3600 and .replicaRetryLimit == 0' <<< "$config" >/dev/null &&
+            active=$(az containerapp job execution list "${job[@]}" --query "length([?properties.endTime == null])" -o tsv) &&
+            [[ "$active" == 0 ]]; then
+            az containerapp job start "${job[@]}" --query name -o tsv
+          else
+            echo "Refresh deferred to the next scheduled run." >> "$GITHUB_STEP_SUMMARY"
+          fi

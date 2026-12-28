@@ -1,9 +1,15 @@
 # Publishing Rhino Packages
 
 An approved push to `master` runs [GitHub Actions](.github/workflows/deploy.yml). It tests
-the image, publishes it to GHCR and updates the Azure job by digest. It does **not** start
-a refresh. At the next even UTC hour, the job reads the [live catalog](https://www.rhinopackages.com/catalog.json),
-syncs with Yak, builds the site and verifies the catalog after upload.
+the image, publishes it to GHCR and updates the Azure job by digest. From :05 through :54
+of each even UTC hour it also starts a refresh if no execution is active. This leaves room
+for the one-hour timeout and a five-minute startup margin. Outside that window or if the
+job settings no longer match, the next scheduled run picks up the image.
+
+The job reads the [live catalog](https://www.rhinopackages.com/catalog.json), syncs with Yak,
+builds the site and verifies the catalog after upload. Check the execution, not just the
+workflow. Logs report sync, build and upload times, with verification timed separately
+within the build.
 
 ## Production
 

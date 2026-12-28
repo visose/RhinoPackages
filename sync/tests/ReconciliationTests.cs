@@ -3,6 +3,46 @@ namespace RhinoPackages.Sync.Tests;
 public class ReconciliationTests
 {
     [Test]
+    public async Task RefreshesHistoryEverySixHoursAndOwnersDailyInUtc()
+    {
+        var sync = new CatalogSyncService(new FakeRegistry([]));
+        var prior = TestData.Package("Alpha") with { Weekly = 0 };
+        var entry = TestData.Entry("Alpha", downloads: 15);
+        var noon = TestData.Now;
+        var cached = await sync.Refresh(entry, prior, noon, noon.AddHours(4));
+        Assert.That(cached, Is.EqualTo(prior with { Downloads = 15 }));
+
+        var evening = noon.AddHours(6);
+        var refreshed = await sync.Refresh(entry, prior, evening.AddMinutes(-1), evening);
+        Assert.That(refreshed?.Weekly, Is.EqualTo(2));
+        Assert.That(refreshed?.Owners, Is.SameAs(prior.Owners));
+
+        var midnight = evening.AddHours(6);
+        var daily = await sync.Refresh(entry, prior, midnight.AddHours(-2), midnight);
+        Assert.That(daily?.Owners, Is.Empty);
+    }
+
+    [Test]
+    public async Task RechecksMetadataChangesAndIncompletePackagesWithinTheWindow()
+    {
+        var sync = new CatalogSyncService(new FakeRegistry([]));
+        var prior = TestData.Package("Alpha");
+        var entry = TestData.Entry("Alpha");
+        Task<Package?> Refresh(Package old) => sync.Refresh(entry, old, TestData.Now, TestData.Now.AddHours(2));
+
+        Assert.That((await Refresh(prior with { Status = PackageStatus.Stale }))?.Owners, Is.Empty);
+        Assert.That((await Refresh(prior with { Authors = "Other" }))?.Owners, Is.Empty);
+        Assert.That((await Refresh(prior with { SourceUpdatedAt = TestData.Now }))?.Owners, Is.Empty);
+        Assert.That((await Refresh(prior with { Version = "0.9" }))?.Owners, Is.Empty);
+        Assert.That((await Refresh(prior with { Weekly = null }))?.Weekly, Is.EqualTo(2));
+
+        var release = prior.Releases[0];
+        var failed = release with { Files = [release.Files[0] with { InspectionFailed = true }] };
+        var retried = await Refresh(prior with { Releases = [failed] });
+        Assert.That(retried?.Releases[0].Files[0].InspectionFailed, Is.Null);
+    }
+
+    [Test]
     public async Task RemovesMissingPackagesButRejectsSuspiciousLoss()
     {
         var prior = TestData.Catalog([.. "ABCDE".Select(c => TestData.Package(c.ToString()))]);

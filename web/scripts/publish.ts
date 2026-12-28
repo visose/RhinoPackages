@@ -92,10 +92,15 @@ async function run() {
   if (deploy && !token) throw new Error("The deployment token is missing.");
   if (deploy && key && !/^[a-zA-Z0-9-]{8,128}$/.test(key)) throw new Error("Invalid IndexNow key.");
 
+  console.time("Catalog download");
   const previous = await deployedCatalog();
+  console.timeEnd("Catalog download");
   writeFileSync(file, previous, { flag: "wx" });
   execFileSync("dotnet", ["sync/RhinoPackages.Sync.dll", file], { stdio: "inherit", env });
+
+  console.time("Site build including verification");
   execFileSync(process.execPath, ["--run", "build"], { cwd: "web", stdio: "inherit", env });
+  console.timeEnd("Site build including verification");
   if (!deploy) return;
 
   const current = readFileSync(file);
@@ -111,6 +116,7 @@ async function run() {
     }
   }
   await publish(previous, current, () => {
+    console.time("Site upload");
     execFileSync("StaticSitesClient", [], {
       cwd: resolve("artifacts"),
       stdio: "inherit",
@@ -126,6 +132,7 @@ async function run() {
         CONFIG_FILE_LOCATION: output,
       },
     });
+    console.timeEnd("Site upload");
   });
   console.log("Verified production catalog.");
   if (!key) return;

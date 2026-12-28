@@ -28,7 +28,7 @@ public class CatalogSyncService(IYakRegistry registry)
                 var old = previous.GetValueOrDefault(entry.Name);
                 try
                 {
-                    results[index] = await registry.Inspect(entry, old, token);
+                    results[index] = await Refresh(entry, old, prior?.FetchedAt, fetchedAt, token);
                 }
                 catch (Exception exception) when (
                     exception is HttpRequestException or IOException or InvalidDataException or JsonException ||
@@ -64,5 +64,24 @@ public class CatalogSyncService(IYakRegistry registry)
         Console.WriteLine($"{packages.Length}/{entries.Count} packages. " +
             $"Added {added}, changed {changed}, removed {removed}, stale {stale}.");
         return new(3, fetchedAt, entries.Count, packages);
+    }
+
+    internal Task<Package?> Refresh(YakIndexEntry entry, Package? previous, DateTimeOffset? lastFetch,
+        DateTimeOffset fetchedAt, CancellationToken cancel = default)
+    {
+        // Ownership can change without a release. Revalidate all publishers once per UTC day.
+        if (lastFetch is { } last && last.UtcDateTime.Date == fetchedAt.UtcDateTime.Date &&
+            previous is { Status: PackageStatus.Current } && previous.SourceUpdatedAt == entry.UpdatedAt &&
+            previous.Version == entry.Version && previous.Authors == entry.Authors.Trim())
+        {
+            // Use fixed UTC windows: every successful run advances the catalog timestamp.
+            if (last.UtcDateTime.Hour / 6 == fetchedAt.UtcDateTime.Hour / 6 && previous.Weekly.HasValue &&
+                !previous.Releases.Any(r => r.Files.Any(f => f.InspectionFailed == true)))
+            {
+                return Task.FromResult<Package?>(previous with { Id = entry.Name, Downloads = entry.DownloadCount });
+            }
+            return registry.Inspect(entry, previous.Releases, previous.Owners, cancel);
+        }
+        return registry.Inspect(entry, previous?.Releases, null, cancel);
     }
 }

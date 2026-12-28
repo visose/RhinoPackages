@@ -19,10 +19,12 @@ Each package page lists the best available downloads for Rhino 7, 8 and 9, inclu
 ## Sharing a package
 
 Use **Share** on a package page to send someone the available builds and installation instructions.
-For a README, open **Embed download badge** and copy the Markdown. For example:
+Open **Embed README badges** to copy the Markdown for total downloads or the latest stable
+version. If there’s no stable release, the version badge shows the latest pre-release.
 
 ```md
 [![Robots downloads on Rhino Packages](https://www.rhinopackages.com/badges/Robots.svg)](https://www.rhinopackages.com/packages/Robots/)
+[![Robots version on Rhino Packages](https://www.rhinopackages.com/badges/version/Robots.svg)](https://www.rhinopackages.com/packages/Robots/)
 ```
 
 ## Development
@@ -49,7 +51,9 @@ to serve that build locally.
 Every two hours a .NET 10 job updates the catalog, inspecting ZIP directory entries to identify
 plugin types. Astro generates the pages, badges and search index. Only the interactive gallery
 loads React. The site serves static files, including `/catalog.json`, which also preserves
-archive inspection results for the next run. Weekly downloads are summed across Yak releases.
+archive inspection results for the next run. Each run updates lifetime downloads and checks
+new, changed or stale packages. For unchanged packages, weekly downloads refresh at 00:00,
+06:00, 12:00 and 18:00 UTC and publisher details refresh daily.
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for hosting, configuration and recovery.
 

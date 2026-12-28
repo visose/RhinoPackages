@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { parseCatalog, summarize } from "./parse";
-import { cardDescription } from "./format";
+import { cardDescription, packageBadges } from "./format";
 import { isIndex } from "./searchIndex";
 import { versionLabel } from "./compatibility";
 import { descriptionHtml, plainDescription } from "./content";
@@ -128,6 +128,20 @@ it("keeps basic Markdown without scripts, images or unsafe links", () => {
   expect(html).toContain('href="https://example.com"');
   expect(html).toContain(">More</a>");
   expect(html).not.toMatch(/script|bad\(\)|<img|onerror|other\.example/);
+});
+
+it("keeps badge links stable and shortens only the visible build hash", () => {
+  const version = "2.0.0-beta+0123456789abcdef";
+  const releases = [{ ...release, version, prerelease: true }];
+  const { packages } = parseCatalog({ ...catalog, packages: [{ ...record, releases }] });
+  const badges = packages.map(summarize).flatMap(packageBadges);
+  expect(badges[0]).toMatchObject({ path: "Example", value: "123" });
+  expect(badges[1]).toMatchObject({
+    path: "version/Example",
+    label: "pre-release",
+    value: "2.0.0-beta+0123456…",
+    title: "pre-release " + version,
+  });
 });
 
 it("keeps short descriptions intact and ends long previews on a sentence or word boundary", () => {

@@ -13,7 +13,7 @@ public class ArchiveRefreshTests
     {
         var handler = new YakHandler(extraFiles: files);
         using var client = new HttpClient(handler);
-        var inspected = await new YakRegistryClient(client).Inspect(TestData.Entry("Alpha"), null, default)
+        var inspected = await new YakRegistryClient(client).Inspect(TestData.Entry("Alpha"))
             ?? throw new InvalidOperationException();
 
         Assert.That(inspected.Weekly, Is.EqualTo(6));
@@ -30,7 +30,7 @@ public class ArchiveRefreshTests
     {
         var handler = new YakHandler(failure);
         using var client = new HttpClient(handler);
-        var inspected = await new YakRegistryClient(client).Inspect(TestData.Entry("Alpha"), null, default)
+        var inspected = await new YakRegistryClient(client).Inspect(TestData.Entry("Alpha"))
             ?? throw new InvalidOperationException();
 
         Assert.Multiple(() =>
@@ -53,7 +53,7 @@ public class ArchiveRefreshTests
     public async Task OnlyReportsCompleteWeeklyDownloads(string olderCounts, long? weekly)
     {
         using var http = new HttpClient(new YakHandler { OlderCounts = olderCounts });
-        var package = await new YakRegistryClient(http).Inspect(TestData.Entry("Alpha"), null, default)
+        var package = await new YakRegistryClient(http).Inspect(TestData.Entry("Alpha"))
             ?? throw new InvalidOperationException();
         Assert.That(package.Weekly, Is.EqualTo(weekly));
     }
@@ -65,15 +65,16 @@ public class ArchiveRefreshTests
         using var http = new HttpClient(handler);
         var client = new YakRegistryClient(http);
         var entry = TestData.Entry("Alpha");
-        var before = await client.Inspect(entry, null, default)
+        var before = await client.Inspect(entry)
             ?? throw new InvalidOperationException();
         var release = before.Releases[0];
         var cached = release.Files[1] with { Targets = [new(8, "macos")] };
-        var prior = before with { Releases = [release with { Files = [release.Files[0], cached] }] };
         handler.Failure = null;
-        var again = await client.Inspect(entry, prior, default)
+        var again = await client.Inspect(entry, [release with { Files = [release.Files[0], cached] }], before.Owners)
             ?? throw new InvalidOperationException();
         var files = again.Releases[0].Files;
+        Assert.That(again.Owners, Is.SameAs(before.Owners));
+        Assert.That(again.Weekly, Is.EqualTo(6));
         Assert.That(handler.ArchiveRequests, Is.EqualTo(3));
         Assert.That(files[0].Hosts, Is.EqualTo(["rhino"]));
         Assert.That(files[0].InspectionFailed, Is.Null);
@@ -88,13 +89,13 @@ public class ArchiveRefreshTests
         using var http = new HttpClient(handler);
         var client = new YakRegistryClient(http);
         var old = TestData.Entry("Alpha", "0.9.0");
-        var prior = await client.Inspect(old, null, default);
+        var prior = await client.Inspect(old);
         handler.OlderOnly = false;
-        var refreshed = await client.Inspect(TestData.Entry("Alpha"), prior, default)
+        var refreshed = await client.Inspect(TestData.Entry("Alpha"), prior?.Releases)
             ?? throw new InvalidOperationException();
         Assert.That(refreshed.Releases[1].Files[0].Targets, Is.Null);
         handler.OlderOnly = true;
-        var restored = await client.Inspect(old, refreshed, default);
+        var restored = await client.Inspect(old, refreshed.Releases);
         Assert.That(restored?.Releases[0].Files[0].Targets, Has.Count.EqualTo(2));
         Assert.That(handler.ArchiveRequests, Is.EqualTo(4));
     }
@@ -107,7 +108,7 @@ public class ArchiveRefreshTests
         var handler = new YakHandler(second: second);
         using var http = new HttpClient(handler);
         Assert.That(async () => await new YakRegistryClient(http).Inspect(
-            TestData.Entry(name, version), null, default), Throws.TypeOf<InvalidDataException>());
+            TestData.Entry(name, version)), Throws.TypeOf<InvalidDataException>());
         Assert.That(handler.ArchiveRequests, Is.Zero);
     }
 
@@ -118,7 +119,7 @@ public class ArchiveRefreshTests
         cancel.Cancel();
         using var client = new HttpClient(new YakHandler(extraFiles: 0));
         Assert.That(async () => await new YakRegistryClient(client).Inspect(
-            TestData.Entry("Alpha"), null, cancel.Token),
+            TestData.Entry("Alpha"), cancel: cancel.Token),
             Throws.InstanceOf<OperationCanceledException>());
     }
 

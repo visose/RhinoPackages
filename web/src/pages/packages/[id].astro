@@ -8,7 +8,7 @@ import {
   packagePath,
   publisherPath,
   installUrl,
-  badgePath,
+  packageBadges,
   cardDescription,
   formatDate,
   relativeDate,
@@ -55,17 +55,8 @@ const suggestions = [
     items: relatedPackages(summary, guide?.packages),
   },
 ] as const;
-const badge = badgePath(id);
 const url = new URL(packagePath(id), Astro.site);
 const image = pkg.iconUrl?.startsWith("https:") ? pkg.iconUrl : "/mark.svg";
-const markdown =
-  "[![" +
-  id +
-  " downloads on Rhino Packages](" +
-  new URL(badge, Astro.site).href +
-  ")](" +
-  url.href +
-  ")";
 const structured = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -276,22 +267,35 @@ const structured = {
     )}
     <details class="disclosure mt-7 text-body">
       <summary>
-        <Icon name="tag" /> Embed download badge <Icon name="down" />
+        <Icon name="tag" /> Embed README badges <Icon name="down" />
       </summary>
-      <p class="note">This README badge shows total Yak downloads and links to this page.</p>
-      <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <img loading="lazy" src={badge} alt={downloads.toLocaleString("en-US") + " downloads"} />
-        <button hidden class="control" data-copy={markdown}>
-          <Icon name="copy" />
-          <span aria-live="polite">Copy Markdown</span>
-        </button>
+      <p class="note">Both badges update automatically and link to this package.</p>
+      <div class="mt-4 grid gap-5 lg:grid-cols-2">
+        {packageBadges(summary).map(({ path, kind, title }) => {
+          const src = "/badges/" + path + ".svg";
+          const markdown = `[![${id} ${kind} on Rhino Packages](${new URL(src, Astro.site)})](${url})`;
+          return (
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <img loading="lazy" src={src} alt={title} />
+              <button
+                hidden
+                class="control"
+                data-copy={markdown}
+                aria-label={"Copy Markdown for " + kind + " badge"}
+              >
+                <Icon name="copy" />
+                <span aria-live="polite">Copy Markdown</span>
+              </button>
+              <textarea
+                aria-label={kind + " badge Markdown"}
+                readonly
+                rows="3"
+                class="w-full rounded-lg bg-surface p-3 font-mono text-xs ring-1 ring-line"
+              >{markdown}</textarea>
+            </div>
+          );
+        })}
       </div>
-      <textarea
-        aria-label="Badge Markdown"
-        readonly
-        rows="3"
-        class="mt-3 w-full rounded-lg bg-surface p-3 font-mono text-xs ring-1 ring-line"
-      >{markdown}</textarea>
     </details>
   </article>
 </Layout>

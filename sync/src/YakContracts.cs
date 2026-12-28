@@ -4,7 +4,8 @@ public interface IYakRegistry
 {
     Task<IReadOnlyList<YakIndexEntry>> FetchIndex(CancellationToken cancel);
 
-    Task<Package?> Inspect(YakIndexEntry entry, Package? previous, CancellationToken cancel);
+    Task<Package?> Inspect(YakIndexEntry entry, IReadOnlyList<Release>? previous,
+        IReadOnlyList<Owner>? owners, CancellationToken cancel);
 }
 
 public record YakIndexEntry(

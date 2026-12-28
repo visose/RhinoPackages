@@ -3,7 +3,13 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { z } from "zod";
-import { badgePath, installUrl, packagePath, publisherPath } from "../src/catalog/format.ts";
+import {
+  escapeXml,
+  installUrl,
+  packageBadges,
+  packagePath,
+  publisherPath,
+} from "../src/catalog/format.ts";
 import { parseCatalog, type RecordData } from "../src/catalog/parse.ts";
 import { isIndex } from "../src/catalog/searchIndex.ts";
 import type { Package } from "../src/catalog/types.ts";
@@ -88,7 +94,7 @@ function checkCompatibility(pkg: Package, releases: RecordData["releases"]) {
 }
 
 const metadata = z.object({ name: z.string(), url: z.string(), description: z.string() });
-for (const [i, { id, downloads, releases, owners }] of catalog.packages.entries()) {
+for (const [i, { id, releases, owners }] of catalog.packages.entries()) {
   const pkg = index.packages[i];
   assert.ok(pkg, id);
   checkCompatibility(pkg, releases);
@@ -128,10 +134,13 @@ for (const [i, { id, downloads, releases, owners }] of catalog.packages.entries(
       return file.targets ? [url, url] : [url];
     });
   assert.deepEqual(links.sort(), expected.sort(), id);
-  assert.ok(
-    read(badgePath(id).slice(1)).includes(downloads.toLocaleString("en-US") + " downloads"),
-    id,
-  );
+  for (const badge of packageBadges(pkg)) {
+    const file = `badges/${badge.path}.svg`;
+    const svg = read(file);
+    assert.ok(svg.includes(escapeXml(badge.title) + "</title>"), file);
+    assert.ok(svg.includes(">" + escapeXml(badge.value) + "</text>"), file);
+    assert.ok(page.includes(`](${site}/${file})](${site}${path})`), file);
+  }
 }
 assert.deepEqual([...sitemap], [], "Unexpected sitemap entries");
 const files = readdirSync(dir, { recursive: true, encoding: "utf8" })
@@ -139,7 +148,7 @@ const files = readdirSync(dir, { recursive: true, encoding: "utf8" })
   .filter((f) => f.isFile());
 const bytes = files.reduce((sum, f) => sum + f.size, 0);
 console.log(
-  `Verified ${ids.length} packages, ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB. Search index: ${gzipSync(search).length} bytes gzip.`,
+  `Verified ${ids.length} packages, ${files.length} files, ${(bytes / 1e6).toFixed(1)} MB in ${process.uptime().toFixed(1)}s. Search index: ${gzipSync(search).length} bytes gzip.`,
 );
 assert.ok(
   bytes < 200_000_000 && files.length < 12_000,
